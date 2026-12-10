@@ -4,11 +4,13 @@ import os
 from pathlib import Path
 import re
 import tempfile
+from urllib.parse import unquote
 from uuid import uuid4
 
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -81,12 +83,12 @@ def create_app(storage: Path | None = None, translator=None, limits: Limits | No
             service.datasets[path.stem] = path
     for dataset_id, path in service.datasets.items():
         try:
-            schemas[dataset_id] = asdict(extract_schema(path, dataset_id, max_bytes=limits.max_input_bytes))
+            schemas[dataset_id] = asdict(extract_schema(path, dataset_id, max_bytes=limits.max_input_bytes, validate_all=True))
         except CsvqlError:
             continue
     service.datasets = {key: service.datasets[key] for key in schemas}
     app = FastAPI(title='CSVQL', version='2.0.0', max_body_size=limits.max_input_bytes)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=['localhost', '127.0.0.1', '[::1]', 'testserver'])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=['localhost', '127.0.0.1', '[::1]'])
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request, exc):
@@ -103,6 +105,15 @@ def create_app(storage: Path | None = None, translator=None, limits: Limits | No
                 if request.headers.get('content-type', '').split(';')[0].lower() != 'application/json':
                     return error(415, 'invalid_media_type', 'Send application/json')
         return await call_next(request)
+
+    assets = Path(__file__).with_name('static')
+    app.mount('/assets', StaticFiles(directory=assets), name='assets')
+
+    @app.get('/', include_in_schema=False)
+    def workspace():
+        return FileResponse(assets / 'index.html', headers={
+            'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        })
 
     @app.get('/health')
     def health():
@@ -126,6 +137,7 @@ def create_app(storage: Path | None = None, translator=None, limits: Limits | No
     async def upload(request: Request, x_filename: str = Header()):
         if request.headers.get('content-type', '').split(';')[0].lower() != 'text/csv':
             return error(415, 'invalid_media_type', 'Upload a text/csv body')
+        x_filename = unquote(x_filename)
         if (len(x_filename) > 128 or x_filename.startswith('.') or
                 any(c in '/\\:' or ord(c) < 32 or ord(c) == 127 for c in x_filename) or
                 not x_filename.lower().endswith('.csv')):

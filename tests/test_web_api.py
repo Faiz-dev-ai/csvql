@@ -21,7 +21,8 @@ class WebTests(unittest.TestCase):
         self.root = Path(root.name)
         self.create_app = create_app
         self.translator = FakeTranslator({'Count employees': Translation('sql', 'SELECT COUNT(*) FROM employees')})
-        self.client = TestClient(create_app(self.root, self.translator, Limits(max_input_bytes=1024)))
+        self.client = TestClient(create_app(self.root, self.translator, Limits(max_input_bytes=1024)),
+                                 base_url="http://localhost")
 
     def upload(self, content, name='data.csv'):
         return self.client.post('/datasets/upload', content=content,
@@ -45,7 +46,7 @@ class WebTests(unittest.TestCase):
         dataset_id = first.json()['dataset_id']
         self.assertNotEqual(dataset_id, second.json()['dataset_id'])
         from fastapi.testclient import TestClient
-        restarted = TestClient(self.create_app(self.root, self.translator))
+        restarted = TestClient(self.create_app(self.root, self.translator), base_url="http://localhost")
         result = restarted.post('/query', json={'dataset_id': dataset_id,
                                                'sql': f'SELECT value FROM {dataset_id}'})
         self.assertEqual(result.json()['rows'], [{'value': '5'}])

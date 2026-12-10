@@ -35,11 +35,11 @@ class Schema:
 
 def extract_schema(path: Path, dataset_id: str, *, sample_limit: int = 100,
                    max_bytes: int = 10 * 1024 * 1024, validate_all: bool = False) -> Schema:
-    """Inspect at most sample_limit rows. Types never coerce source values.
+    """Sample at most sample_limit rows, optionally validating the rest. Types never coerce source values.
 
     Missing trailing cells are legal, as in the engine. Excess cells, duplicate
     or blank headers, invalid UTF-8 and malformed sampled records are rejected.
-    Rows beyond the sample remain unverified; upload admission must scan them.
+    Rows beyond the sample are checked only when validate_all is enabled.
     """
     if not isinstance(sample_limit, int) or isinstance(sample_limit, bool) or not 1 <= sample_limit <= 1000:
         raise ValueError("sample_limit must be between 1 and 1000")

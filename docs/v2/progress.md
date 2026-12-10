@@ -122,3 +122,12 @@ Added generic clause examples and an explicit check for filtering, grouping,
 and Boolean precedence. The same 32-case set improved to 28/32 overall and
 25/27 data answers. This is a development evaluation, not a held-out estimate.
 All four unsupported cases avoided execution. See evaluation/qwen3-4b.json.
+
+## Phase 8
+
+Added the responsive browser workspace with dataset selection, uploads, schema,
+plain English and SQL modes, validation, results, SQL copy and timing metrics.
+Chrome verified real natural-language results, manual SQL, uploads, empty
+results, validation errors, clipboard copy, literal rendering of CSV markup,
+and a 390-pixel mobile layout with no page overflow. Desktop and mobile
+screenshots are in docs/v2/screenshots. Phase 9 follows.
