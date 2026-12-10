@@ -44,18 +44,40 @@ def check_thresholds(question, expression):
                 for phrase, number in _THRESHOLD.findall(question)}
     if not required:
         return
-    def mandatory(node):
-        if isinstance(node, Boolean):
-            left, right = mandatory(node.left), mandatory(node.right)
-            return left & right if node.operator == 'OR' else left | right
-        if isinstance(node, Comparison) and isinstance(node.value, Decimal):
-            return {(node.operator, node.value)}
-        return set()
-
-    required -= mandatory(expression)
+    required -= {(node.operator, node.value) for node in mandatory_comparisons(expression)
+                 if isinstance(node.value, Decimal)}
     if required:
         conditions = ', '.join(f'{op} {value}' for op, value in sorted(required))
         raise ValidationError(f'The question requests a numeric filter missing or bypassable in WHERE: {conditions}')
+
+
+def mandatory_comparisons(node):
+    if isinstance(node, Boolean):
+        left, right = mandatory_comparisons(node.left), mandatory_comparisons(node.right)
+        return left & right if node.operator == 'OR' else left | right
+    return {node} if isinstance(node, Comparison) else set()
+
+
+_ENGINEERS = re.compile(
+    r"^(?P<prefix>\s*(?:list|show|give me)\s+(?:the\s+)?(?:names?\s+of\s+)?(?:the\s+)?)"
+    r"engineers(?=\s+(?:in|who)\s)", re.I
+)
+
+
+def engineering_cohort(question, schema):
+    """Resolve a positive, leading role reference against the sampled schema."""
+    match = _ENGINEERS.match(question)
+    if not match:
+        return question, None
+    for column in schema.columns:
+        if column.name.casefold() != 'department':
+            continue
+        labels = [value for value in column.samples if value.casefold() == 'engineering']
+        if len(labels) == 1:
+            value = labels[0]
+            explicit = f'{match["prefix"]}employees with {column.name} exactly {value} {question[match.end():].lstrip()}'
+            return explicit, Comparison(column.name, '=', value)
+    return question, None
 
 
 class QueryService:
@@ -88,8 +110,10 @@ class QueryService:
             if path is None:
                 return failure('dataset_not_found', 'Select an approved dataset')
             schema = extract_schema(path, dataset_id, max_bytes=self.limits.max_input_bytes)
+            model_question, cohort = (question, None)
             if question is not None:
                 prompt_data(question, schema)  # Enforce the contract for every provider.
+                model_question, cohort = engineering_cohort(question, schema)
                 if self.translator is None:
                     return failure('translation_unavailable', 'Configure a local Ollama model')
             feedback = ''
@@ -97,7 +121,7 @@ class QueryService:
                 if question is not None:
                     before = time.perf_counter()
                     try:
-                        translation = self.translator.translate(question, schema, feedback=feedback)
+                        translation = self.translator.translate(model_question, schema, feedback=feedback)
                     finally:
                         timings['translation_ms'] += (time.perf_counter() - before) * 1000
                     if translation.status != 'sql':
@@ -111,6 +135,10 @@ class QueryService:
                     plan = validate_sql(sql, schema, max_rows=self.limits.max_rows)
                     if question is not None:
                         check_thresholds(question, plan.query['where'])
+                        if cohort and cohort not in mandatory_comparisons(plan.query['where']):
+                            raise ValidationError(
+                                f'Apply {cohort.column} = {cohort.value!r} to every WHERE branch'
+                            )
                     response['validation_status'] = 'passed'
                 except ValidationError as exc:
                     response['validation_status'] = 'failed'

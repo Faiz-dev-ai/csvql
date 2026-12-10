@@ -97,3 +97,14 @@ and optional outer NOT. That is 96 expressions over 27 input combinations, or
 of the engine. All 123 automated tests passed. This checks SQL execution, not
 whether the model translates every English phrasing or preserves every
 requested filter. The demonstrated Engineering omission remains open.
+
+## Engineering filter regression
+
+The local model now receives an explicit department constraint when a positive
+leading request for engineers matches an Engineering value in a sampled
+department column. The validator requires that equality on every qualifying
+Boolean branch, so a missing or bypassable cohort cannot execute. This scoped
+alias does not attempt to interpret every job title or English phrasing.
+With the original question and an added Sales employee in Pune earning 500,000,
+real Qwen3 4B produced the department filter and returned Arjun, Karthik, and
+Anjali only. All 124 automated tests passed.

@@ -172,3 +172,26 @@ class ServiceTests(unittest.TestCase):
             result = self.service.run('people', question=question)
             self.assertIn('bypassable', result['error']['message'])
             worker.assert_not_called()
+
+    def test_engineering_cohort_cannot_include_contrast_sales_row(self):
+        self.path.write_text('name,department,city,salary\n'
+                             'Ada,Engineering,Pune,400000\nBen,Sales,Pune,500000\n'
+                             'Cara,Engineering,Bengaluru,300000\nDan,Engineering,Pune,299999\n')
+        question = 'List names of engineers in Pune or Bengaluru who make at least 300000.'
+        calls = []
+
+        class Repair:
+            def translate(inner, request, schema, *, feedback=''):
+                calls.append((request, feedback))
+                sql = ("SELECT name FROM people WHERE (city = 'Pune' OR city = 'Bengaluru') "
+                       "AND salary >= 300000")
+                if feedback:
+                    sql += " AND department = 'Engineering'"
+                return Translation('sql', sql)
+
+        self.service.translator = Repair()
+        result = self.service.run('people', question=question)
+        self.assertEqual(result['rows'], [{'name': 'Ada'}, {'name': 'Cara'}])
+        self.assertEqual(result['retry_count'], 1)
+        self.assertIn("department = 'Engineering'", calls[-1][1])
+        self.assertEqual(result['question'], question)
