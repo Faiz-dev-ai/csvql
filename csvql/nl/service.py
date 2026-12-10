@@ -146,6 +146,9 @@ class QueryService:
                         feedback = f'SQL: {sql[:1000]}\nValidation error: {exc}'
                         if str(exc) in {"Expected FROM but got IDENT ('AS')", "Expected FROM but got IDENT ('as')"}:
                             feedback += '\nRemove AS and the output alias. Use the original column or aggregate.'
+                        if re.match(r'\s*SELECT\s+DISTINCT\s+', sql, re.IGNORECASE):
+                            feedback += ('\nFor a unique list, remove DISTINCT and GROUP BY the same '
+                                         'selected columns before ORDER BY or LIMIT. Preserve filters.')
                         if str(exc).casefold() == "expected operator but got ident ('in')":
                             feedback += ('\nReplace each IN list with parenthesized equality comparisons joined by OR. '
                                          'Read the original question again and restore every requested filter, '

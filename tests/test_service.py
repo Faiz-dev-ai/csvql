@@ -195,3 +195,20 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(result['retry_count'], 1)
         self.assertIn("department = 'Engineering'", calls[-1][1])
         self.assertEqual(result['question'], question)
+
+    def test_distinct_list_is_repaired_as_grouped_projection(self):
+        self.path.write_text('island\nDream\nBiscoe\nDream\nTorgersen\n')
+        calls = []
+
+        class Repair:
+            def translate(inner, question, schema, *, feedback=''):
+                calls.append(feedback)
+                sql = ('SELECT island FROM people GROUP BY island ORDER BY island'
+                       if feedback else 'SELECT DISTINCT island FROM people')
+                return Translation('sql', sql)
+
+        self.service.translator = Repair()
+        result = self.service.run('people', question='List the island types')
+        self.assertIn('remove DISTINCT', calls[-1])
+        self.assertEqual(result['rows'], [{'island': 'Biscoe'}, {'island': 'Dream'}, {'island': 'Torgersen'}])
+        self.assertEqual(result['row_count'], 3)

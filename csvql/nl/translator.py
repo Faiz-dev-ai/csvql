@@ -97,6 +97,13 @@ def prompt_data(question: str, schema: Schema, feedback: str = "") -> str:
         payload["literal_rules"] = ("Use the exact requested text even if it is absent from samples. "
                                     "An exact empty string is SQL ''. The text 'NA' is a different value. "
                                     "Do not add filters the question does not request.")
+    if re.search(r"\b(?:unique|distinct|different|types|without duplicates|one per)\b", question, re.I):
+        payload["unique_values_rule"] = (
+            "For a list with each category shown once, select only the requested column and "
+            "GROUP BY the same column. For example: SELECT city FROM places GROUP BY city "
+            "ORDER BY city. Never use SELECT DISTINCT. If asked to list the types, show "
+            "one row per type; the UI reports how many rows were returned."
+        )
     ranking = re.search(r"\b(?:top|bottom|highest|lowest|largest|smallest|heaviest|lightest)\b", question, re.I)
     has_tiebreaker = re.search(r"\bthen\b[^.!?]*\b(?:ascending|descending|asc|desc)\b", question, re.I)
     if ranking and not has_tiebreaker:
