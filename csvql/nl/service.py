@@ -1,6 +1,7 @@
 """Bounded execution through the original engine in a terminable subprocess."""
 from dataclasses import dataclass
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -83,35 +84,56 @@ class QueryService:
                 try:
                     validate_sql(sql, schema, max_rows=self.limits.max_rows)
                     response['validation_status'] = 'passed'
-                    break
                 except ValidationError as exc:
                     response['validation_status'] = 'failed'
                     if question is not None and attempt == 0 and exc.repairable:
-                        feedback = str(exc)
+                        feedback = f'SQL: {sql[:1000]}\nValidation error: {exc}'
+                        if str(exc) in {"Expected FROM but got IDENT ('AS')", "Expected FROM but got IDENT ('as')"}:
+                            feedback += '\nRemove AS and the output alias. Use the original column or aggregate.'
                         response['retry_count'] = 1
+                        continue
                     else:
                         return failure('validation_error', str(exc))
                 finally:
                     timings['validation_ms'] += (time.perf_counter() - before) * 1000
-            request = dict(vars(self.limits), path=str(path), dataset_id=dataset_id, sql=sql)
-            try:
-                # subprocess.run kills and reaps the worker on timeout, including
-                # time spent reading input and serializing results.
-                process = subprocess.run([sys.executable, '-m', 'csvql.nl.worker'],
-                                         input=json.dumps(request), capture_output=True, text=True,
-                                         timeout=self.limits.execution_seconds)
-            except subprocess.TimeoutExpired:
-                return failure('execution_timeout', 'Query exceeded its deadline and was terminated')
-            if process.returncode or len(process.stdout) > self.limits.max_result_bytes + 100000:
-                return failure('execution_error', 'Query worker failed or exceeded its output limit')
-            payload = json.loads(process.stdout)
-            if not payload['ok']:
-                # Do not expose trusted filesystem paths in public errors.
-                return failure('execution_error', payload['message'].replace(str(path), '[dataset]'))
-            result = payload['result']
-            timings.update({key: result.pop(key) for key in ('execution_ms', 'serialization_ms')})
-            response.update(result, status='success')
-            return response
+                request = dict(vars(self.limits), path=str(path), dataset_id=dataset_id, sql=sql)
+                worker_started = time.perf_counter()
+                try:
+                    # subprocess.run kills and reaps the worker on timeout, including
+                    # time spent reading input and serializing results.
+                    process = subprocess.run([sys.executable, '-m', 'csvql.nl.worker'],
+                                             input=json.dumps(request), capture_output=True, text=True,
+                                             timeout=self.limits.execution_seconds)
+                except subprocess.TimeoutExpired:
+                    timings['execution_ms'] += (time.perf_counter() - worker_started) * 1000
+                    return failure('execution_timeout', 'Query exceeded its deadline and was terminated')
+                if process.returncode or len(process.stdout) > self.limits.max_result_bytes + 100000:
+                    return failure('execution_error', 'Query worker failed or exceeded its output limit')
+                payload = json.loads(process.stdout)
+                if not payload['ok']:
+                    # Do not expose trusted filesystem paths in public errors.
+                    timings['execution_ms'] += (time.perf_counter() - worker_started) * 1000
+                    message = payload['message'].replace(str(path), '[dataset]')
+                    value = payload.get('numeric_value')
+                    # Only retry a data-dependent failure when the question expressly
+                    # asks to exclude the value. Never silently discard other data.
+                    if (question is not None and attempt == 0 and value and
+                        re.search(r'\b(?:exclud(?:e|ing)|skip|ignor(?:e|ing)|without)\s+[`"\']?'
+                                  + re.escape(value) + r'(?!\w)', question, re.IGNORECASE)):
+                        feedback = (f'SQL: {sql[:1000]}\nExecution error: {message}\n'
+                                    f'Apply the requested exclusion to the aggregated column using '
+                                    f'a WHERE comparison with the quoted text literal {value!r}. '
+                                    'Keep all other filters.')
+                        response['retry_count'] = 1
+                        continue
+                    if value is not None:
+                        message += '. To exclude that text value, add an explicit WHERE filter.'
+                    return failure('execution_error', message)
+                result = payload['result']
+                for key in ('execution_ms', 'serialization_ms'):
+                    timings[key] += result.pop(key)
+                response.update(result, status='success')
+                return response
         except CsvqlError as exc:
             return failure('request_error', str(exc).replace(str(self.datasets.get(dataset_id, '')), '[dataset]')
                            if dataset_id in self.datasets else str(exc))

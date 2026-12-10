@@ -79,3 +79,44 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.query('SELECT * FROM people')['error']['code'], 'busy')
         self.service._slots.release()
         self.service._slots.release()
+
+    def test_retries_explicit_exclusion_for_nonnumeric_aggregate(self):
+        self.path.write_text('name,salary\nAda,2.5\nBen,10\nCara,NA\n')
+        calls = []
+
+        class Repair:
+            def translate(inner, question, schema, *, feedback=''):
+                calls.append(feedback)
+                sql = 'SELECT AVG(salary) FROM people'
+                if feedback:
+                    sql += " WHERE salary != 'NA'"
+                return Translation('sql', sql)
+
+        self.service.translator = Repair()
+        result = self.service.run('people', question='Average salary, excluding NA')
+        self.assertEqual(result['rows'], [{'AVG(salary)': '6.25'}])
+        self.assertEqual(result['retry_count'], 1)
+        self.assertIn('Execution error', calls[-1])
+        calls.clear()
+        result = self.service.run('people', question='Average salary')
+        self.assertEqual(result['error']['code'], 'execution_error')
+        self.assertEqual(result['validation_status'], 'passed')
+        self.assertEqual(len(calls), 1)
+        self.assertGreater(result['timings']['execution_ms'], 0)
+        self.assertEqual(self.query('SELECT AVG(salary) FROM people')['status'], 'error')
+
+    def test_alias_feedback_keeps_full_candidate_for_correction(self):
+        calls = []
+
+        class Repair:
+            def translate(inner, question, schema, *, feedback=''):
+                calls.append(feedback)
+                return Translation('sql', 'SELECT COUNT(*) FROM people' if feedback else
+                                   'SELECT COUNT(*) AS count FROM people')
+
+        self.service.translator = Repair()
+        result = self.service.run('people', question='Count rows')
+        self.assertEqual(result['rows'], [{'COUNT(*)': 3}])
+        self.assertEqual(result['retry_count'], 1)
+        self.assertIn('SELECT COUNT(*) AS count FROM people', calls[-1])
+        self.assertIn('Remove AS', calls[-1])

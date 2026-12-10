@@ -3,7 +3,7 @@ from decimal import Decimal, localcontext, ROUND_HALF_EVEN
 from functools import cmp_to_key
 
 from csvql.ast import Aggregate
-from csvql.errors import CsvqlError
+from csvql.errors import CsvqlError, NumericAggregateError
 from csvql.lexer import NUMBER
 
 DEFAULT_MAX_GROUPS = 100_000
@@ -55,7 +55,7 @@ class Accumulator:
             if not text:
                 return
             if NUMBER.fullmatch(text) is None:
-                raise CsvqlError(f"{self.aggregate.label} requires numeric values; got {value!r}")
+                raise NumericAggregateError(self.aggregate.label, value)
             self.total = exact_add(self.total, Decimal(text))
             self.count += 1
             return

@@ -149,3 +149,22 @@ syntactically valid query omitted its filter. The known model limitation and the
 pending expansion toward 100 cases are documented in the README and release
 review. No merge or publish was performed. The pre-existing untracked empty
 file remains in the checkout.
+
+## Palmer Penguins follow-up
+
+Two screenshots from a real upload exposed an unsupported AS alias in a
+grouped count and a dropped NA exclusion in a numeric average. Added focused
+prompt examples and repair feedback with the failed SQL. The one-retry budget
+is shared across syntax and data errors. A nonnumeric aggregate is eligible
+for retry only when the question explicitly requests excluding the reported
+value. Manual SQL keeps strict numeric aggregation. The workspace distinguishes
+execution errors from validation errors.
+
+115 automated tests passed. The restarted localhost API answered 5 of 6 original
+Penguins prompts correctly, including both reported failures. The ranking
+question phrased as "with a recorded body mass" still omitted the NA filter.
+Explicitly requesting exclusion of the literal NA produced the correct ranking,
+as did manual SQL. This run used the original Palmer Penguins CSV at revision
+8957207b78d6ccd1b4654a9dd9c9041b657478ab and local qwen3:4b. The prior employee
+and inventory accuracy reports describe the earlier prompt and are not
+measurements of this revision.

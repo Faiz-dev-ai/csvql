@@ -5,7 +5,7 @@ import json
 import sys
 import time
 
-from csvql.errors import CsvqlError
+from csvql.errors import CsvqlError, NumericAggregateError
 from csvql.executor import execute
 from csvql.nl.schema import extract_schema
 from csvql.nl.validation import validate_sql
@@ -43,6 +43,8 @@ def main():
     try:
         request = json.loads(sys.stdin.read(65536))
         result = {'ok': True, 'result': run(request)}
+    except NumericAggregateError as exc:
+        result = {'ok': False, 'message': str(exc)[:2000], 'numeric_value': exc.value[:120]}
     except CsvqlError as exc:
         result = {'ok': False, 'message': str(exc)}
     except Exception:

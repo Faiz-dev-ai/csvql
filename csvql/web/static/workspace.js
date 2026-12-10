@@ -78,8 +78,9 @@ function highlight(sql) {
 function render(result, sqlMode) {
   const badge = byId('validation');
   badge.hidden = !result.validation_status || result.validation_status === 'not_run';
-  badge.textContent = result.validation_status === 'passed' ? 'SQL validated' : 'Validation failed';
-  badge.className = 'pill ' + (result.validation_status === 'passed' ? 'good' : 'bad');
+  const passed = result.validation_status === 'passed';
+  badge.textContent = passed ? (result.error ? 'Execution failed' : 'SQL validated') : 'Validation failed';
+  badge.className = 'pill ' + (passed && !result.error ? 'good' : 'bad');
   const status = byId('status');
   status.classList.toggle('error', Boolean(result.error));
   if (result.status === 'success') {
