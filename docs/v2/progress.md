@@ -106,3 +106,12 @@ use a bounded text/csv body and X-Filename, validate every row, then publish
 under a unique ID. Tested all five endpoints over localhost, including a real
 Ollama count and a query against an uploaded file. 113 tests passed with extras.
 Phase 7 follows.
+
+## Phase 7
+
+Added a reproducible 32-case evaluator with hand-checked rows and ordered or
+unordered comparisons. Initial qwen3:4b run scored 26/32 overall and 22/27
+data questions. All four unsupported cases avoided execution. Failed cases
+include dropped filters, incomplete GROUP BY and a refusal category mismatch.
+The 500k-row raw-engine baseline and follow-up were 0.4801s and 0.4804s.
+See evaluation/qwen3-4b-initial.json and benchmarks/v2-after.json.
