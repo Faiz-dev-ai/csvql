@@ -162,3 +162,13 @@ class ServiceTests(unittest.TestCase):
         with patch('csvql.nl.service.subprocess.run') as worker:
             self.assertIn('bypassable', self.service.run('people', question=question)['error']['message'])
             worker.assert_not_called()
+
+    def test_earnings_cutoff_applies_to_both_cities(self):
+        question = 'List people in Pune or Bengaluru who make at least 300000.'
+        self.service.translator = FakeTranslator({
+            question: Translation('sql', "SELECT name FROM people WHERE name = 'Ada' OR salary >= 300000")
+        })
+        with patch('csvql.nl.service.subprocess.run') as worker:
+            result = self.service.run('people', question=question)
+            self.assertIn('bypassable', result['error']['message'])
+            worker.assert_not_called()

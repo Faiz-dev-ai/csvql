@@ -36,7 +36,7 @@ class Limits:
 
 # A deliberately narrow check for explicit inclusive numeric thresholds.
 # This detects omitted predicates without trying to infer the intended column.
-_THRESHOLD = re.compile(r"\b(?:weighing|priced)\s+(at least|at most)\s+(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?)(?![\w,.])", re.I)
+_THRESHOLD = re.compile(r"\b(?:weighing|priced|earn(?:ing)?|mak(?:e|ing))\s+(at least|at most)\s+(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?)(?!\w|[,.][0-9])", re.I)
 
 
 def check_thresholds(question, expression):

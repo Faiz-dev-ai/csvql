@@ -1,6 +1,7 @@
 """Provider-independent translation contract and deterministic test double."""
 from dataclasses import dataclass
 import json
+import re
 from typing import Protocol
 
 from csvql.errors import CsvqlError
@@ -96,6 +97,31 @@ def prompt_data(question: str, schema: Schema, feedback: str = "") -> str:
         payload["literal_rules"] = ("Use the exact requested text even if it is absent from samples. "
                                     "An exact empty string is SQL ''. The text 'NA' is a different value. "
                                     "Do not add filters the question does not request.")
+    ranking = re.search(r"\b(?:top|bottom|highest|lowest|largest|smallest|heaviest|lightest)\b", question, re.I)
+    has_tiebreaker = re.search(r"\bthen\b[^.!?]*\b(?:ascending|descending|asc|desc)\b", question, re.I)
+    if ranking and not has_tiebreaker:
+        payload["ranking_rule"] = (
+            "For a fixed number of highest or lowest rows, use ORDER BY the ranking metric "
+            "and LIMIT. Highest uses DESC; lowest uses ASC. Keep any requested WHERE filters. "
+            "Example: two highest-scoring player names -> SELECT name FROM players "
+            "ORDER BY score DESC LIMIT 2. Do not use a subquery or MAX/MIN predicate."
+        )
+    if re.search(r"\bor\b", question, re.I):
+        payload["alternatives_rule"] = (
+            "Put the requested alternatives together in parentheses and AND every other "
+            "restriction outside them. Example: nurses in East or West earning above 50 -> "
+            "WHERE job = 'Nurse' AND (region = 'East' OR region = 'West') AND pay > 50. "
+            "Use only names and values applicable to the actual question and dataset. "
+            "A role or group before 'in' is a separate filter, even if it is a natural-language "
+            "variant of a category value. For example, 'marketers in East or West' means "
+            "department = 'Marketing' AND (region = 'East' OR region = 'West') "
+            "when the schema lists Marketing as a department. Keep numeric requirements too."
+        )
+    if re.search(r"\b(?:best|worst)\b", question, re.I):
+        payload["clarification_rule"] = (
+            "If best or worst has no specified metric, ask which metric to use. "
+            "Do not choose a metric, return all rows, or generate a query."
+        )
     return json.dumps(payload, ensure_ascii=True)
 
 

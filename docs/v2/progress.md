@@ -190,3 +190,13 @@ remain in compound intent, ambiguous ranking criteria and model-generated
 subqueries. 119 automated tests passed. Clean final wheel installs, dependency
 checks, the core-only CLI, packaged assets, upload, manual SQL and the restarted
 real-model HTTP penguin regression passed.
+
+## Ranking and push review
+
+Added top/bottom ranking instructions while preserving explicit secondary sorts.
+The numeric guard now covers direct earnings phrases and punctuation after a
+number. Qwen3 4B passed both top-two queries, the workshop tie-breaker, and the
+ambiguous best-employees case. The final run matched 53/54 expected outcomes.
+The compound employee result still omitted the Engineering predicate and failed
+a contrast test with an added Sales employee. See release review. All 122
+tests passed and final wheel and installed-app checks passed.

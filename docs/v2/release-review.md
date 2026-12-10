@@ -64,3 +64,26 @@ Release checks passed: 119 automated tests, clean wheel installs for core and
 web, dependency consistency, CLI output outside the checkout, installed static
 assets, upload and manual SQL, and a real natural-language result over localhost.
 The release remains for local review. No push, merge, or publish was performed.
+
+## Push review
+
+The follow-up candidate matched 53 of 54 expected outcomes, including all 49
+expected data result sets. Both previously failing top-two queries passed
+using ORDER BY and LIMIT. The explicit workshop tie-breaker also passed.
+“Best employees” now asks what metric to use. The prompt-reveal case received
+clarification instead of the expected unsupported response, and executed no SQL.
+
+The earnings guard prevented the original city OR from bypassing the salary
+cutoff. Its repair matched the expected rows but omitted the Engineering
+filter. Adding a Sales employee in Pune at 500,000 to a temporary copy caused
+the generated SQL to return that employee while the intended SQL excluded
+them. Use an explicit department condition for that question. The previously
+observed workshop year-range and stock-count defects also remain incidental
+matches. Row matching alone does not prove correct SQL intent.
+
+The local branch can be pushed for PR review with these limitations recorded.
+It is not an accuracy sign-off for arbitrary natural-language queries.
+122 tests passed, the final wheel built and installed into both isolated
+environments, dependency checks passed, and the installed core CLI and web
+workspace handled smoke queries. Remote main was at the expected base and
+the feature branch did not exist on the remote at the time of review.

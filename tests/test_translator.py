@@ -45,3 +45,20 @@ class TranslatorTests(unittest.TestCase):
         self.assertEqual([column['name'] for column in columns], list(names))
         self.assertEqual([column.get('sql_identifier') for column in columns],
                          ['"GROUP"', '"Item Name"', '"A""B"', None])
+
+    def test_prompt_guides_rankings_and_compound_filters(self):
+        schema = Schema('t', (), 0, 100)
+        prompt = json.loads(prompt_data('Show the two highest scores in Oslo or Bergen', schema))
+        self.assertIn('ORDER BY', prompt['ranking_rule'])
+        self.assertIn('LIMIT', prompt['ranking_rule'])
+        self.assertIn('parentheses', prompt['alternatives_rule'])
+        self.assertNotIn('clarification_rule', prompt)
+        ambiguous = json.loads(prompt_data('Show the best players', schema))
+        self.assertIn('ask which metric', ambiguous['clarification_rule'])
+
+    def test_single_key_example_does_not_override_explicit_tiebreaker(self):
+        schema = Schema('t', (), 0, 100)
+        question = 'Top three prices, sort price descending then item ascending.'
+        prompt = json.loads(prompt_data(question, schema))
+        self.assertNotIn('ranking_rule', prompt)
+        self.assertEqual(prompt['question'], question)
