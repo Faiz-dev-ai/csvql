@@ -91,3 +91,10 @@ startup and worker serialization. Aggregate/sort limits are counts, not RAM quot
 106 tests passed (0.685s), including real subprocess timeout, byte/sort rejection,
 no worker launch for unauthorized SQL, and exactly one repair attempt.
 Current phase: Phase 5. No changes to the original engine.
+
+## Phase 5
+
+Added local Ollama integration, structured output, loopback-only transport and a
+translation deadline. The first real request echoed its input and was rejected.
+With a JSON schema constraint, qwen3:4b returned the correct top three employees
+in 1.261 seconds end to end on Apple M5. 109 tests passed. Phase 6 follows.
