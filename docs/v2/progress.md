@@ -1,0 +1,50 @@
+# CSVQL 2.0 execution record
+
+## Current phase
+
+Phase 0 complete; Phase 1 next. Release is not complete.
+
+## Baseline — 2026-12-10
+
+- Repository: https://github.com/Faiz-dev-ai/csvql.git
+- Starting revision: `170358a`; starting branch: `main`.
+- Development branch: `feature/nl-layer`.
+- Existing untracked empty file `=` preserved; ignored local artifacts preserved.
+- `python3 -m unittest discover -s tests -v`: 82 tests passed (0.486s).
+- Benchmark: `python3 benchmarks/benchmark.py --rows 10000 100000 500000`.
+  Raw current measurements: `benchmarks/v2-baseline.json`. Single run per case,
+  warm filesystem cache possible; no statistical performance claim.
+- 500,000-row streaming scan: 0.480068s, peak RSS 22,265,856 bytes.
+- Python 3.11.15, macOS 27.2.1 arm64.
+
+## Architecture and compatibility assessment
+
+The dependency-free lexer produces tokens; recursive-descent parsing produces
+a query dictionary containing immutable expression/aggregate/order nodes.
+The executor uses `csv.DictReader`, lazy filtering and projection. Analytics
+retain bounded groups or sort rows. CLI entry points share `csvql.cli.main`.
+Packaging uses setuptools and currently has no runtime dependencies.
+
+The parser already requires EOF after one optional semicolon. Existing tests
+cover trailing tokens, quoted identifiers, Boolean depth and numeric precision.
+Semantic rules live in `analytics.validate_query`; WHERE column discovery is
+in `ast.referenced_columns`. These should be reused rather than duplicated.
+
+The CLI treats FROM as descriptive; the new service must enforce exact selected
+dataset identity without changing CLI compatibility. Missing cells are None,
+empty cells are strings, numeric predicates use Decimal, and numeric aggregates
+reject nonempty text. Sampled schema types must not override these semantics.
+Sorting/grouping scan before LIMIT, so the service needs an independently
+terminable worker and explicit input/output limits, not just an added LIMIT.
+
+## Files and decisions
+
+Created this record and `benchmarks/v2-baseline.json`. No engine changes.
+Retain the existing engine, packaging layout and CLI behavior. Add modular
+schema/translation/service packages and optional web dependencies in sequence.
+
+## Known issues and remaining work
+
+Ollama executable and local `qwen3:4b` manifest exist; localhost service was
+unavailable during initial inspection. No model downloaded. Real inference
+remains unverified. Phases 1–9 remain; final release needs all acceptance checks.
