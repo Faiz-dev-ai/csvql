@@ -4,6 +4,7 @@ import json
 from typing import Protocol
 
 from csvql.errors import CsvqlError
+from csvql.lexer import KEYWORDS
 from csvql.nl.schema import Schema
 
 
@@ -44,7 +45,8 @@ SELECT (* | item [, item ...]) FROM dataset
 item: column, COUNT(*), COUNT(column), SUM(column), AVG(column), MIN(column), MAX(column).
 expression: column (=|!=|<|<=|>|>=) (number|'text'), combined with NOT, AND, OR, parentheses.
 Use exact case-sensitive column names. Double-quote identifiers; double embedded
-double quotes. Single-quote string literals; double embedded single quotes.
+double quotes. Copy the sql_identifier spelling when supplied, in every clause
+and inside aggregate calls. Single-quote text literals and double embedded single quotes.
 Never use AS to name an output column, including COUNT(*).
 Use the exact dataset_id for FROM. Numeric literals are plain signed decimals,
 not scientific notation. No aliases, JOIN, LIKE, IN, HAVING, DISTINCT, arithmetic,
@@ -56,7 +58,9 @@ ORDER BY compare numeric-looking values numerically, other values as text.
 Schema types are sampled hints. Preserve the user's requested columns and order.
 Before returning SQL, check that every requested restriction appears in WHERE,
 including restrictions on aggregate questions. Parenthesize alternatives when
-combining OR and AND. For a result per category, use GROUP BY on that category.
+combining OR and AND. For separate lists, use (a = 1 OR a = 2) AND
+(b = 'x' OR b = 'y') AND c >= 5. Never write an unparenthesized OR chain beside
+AND. For a result per category, use GROUP BY on that category.
 For example, with table inventory and columns kind, color, price:
 "Total price for blue items" -> SELECT SUM(price) FROM inventory WHERE color = 'blue'
 "Count by kind" -> SELECT kind, COUNT(*) FROM inventory GROUP BY kind
@@ -82,8 +86,17 @@ Never answer with data rows. No Markdown or prose outside the JSON object.
 def prompt_data(question: str, schema: Schema, feedback: str = "") -> str:
     if not isinstance(question, str) or not question.strip() or len(question) > 4000:
         raise CsvqlError("Question must contain 1–4000 characters")
-    return json.dumps({"question": question, "schema": json.loads(schema.compact()),
-                       "previous_validation_error": feedback[:2000]}, ensure_ascii=True)
+    data = json.loads(schema.compact())
+    for column in data["columns"]:
+        name = column["name"]
+        if not name.isidentifier() or name.upper() in KEYWORDS:
+            column["sql_identifier"] = '"' + name.replace('"', '""') + '"'
+    payload = {"question": question, "schema": data, "previous_validation_error": feedback[:2000]}
+    if any("sql_identifier" in column for column in data["columns"]):
+        payload["literal_rules"] = ("Use the exact requested text even if it is absent from samples. "
+                                    "An exact empty string is SQL ''. The text 'NA' is a different value. "
+                                    "Do not add filters the question does not request.")
+    return json.dumps(payload, ensure_ascii=True)
 
 
 def parse_translation(text: str) -> Translation:

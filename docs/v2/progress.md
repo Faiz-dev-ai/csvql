@@ -179,3 +179,14 @@ the operator and value, and does not establish that the model chose the correct
 column or fulfilled every other condition. Manual SQL is unaffected.
 118 tests pass, including omission and OR-bypass rejection before execution.
 The earlier accuracy figures do not measure this change.
+
+## Final edge and packaging checks
+
+Added a repeatable workshop/penguin suite and recorded the before/after runs.
+The old prompt rejected all ten focused cases. The revised prompt matched all
+ten expected row sets, with two incidental matches documented in release review.
+Rechecked the employee (28/32) and inventory (11/12) suites. Known failures
+remain in compound intent, ambiguous ranking criteria and model-generated
+subqueries. 119 automated tests passed. Clean final wheel installs, dependency
+checks, the core-only CLI, packaged assets, upload, manual SQL and the restarted
+real-model HTTP penguin regression passed.

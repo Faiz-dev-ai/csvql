@@ -101,7 +101,10 @@ execution. Median end-to-end latency was **1.06 s**. This small, single-fixture
 evaluation was reused for prompt development. A separate inventory fixture
 with quoted headers and mixed values scored **6/12**. Five final SQL candidates
 failed syntax validation, mostly on identifier quoting, and one valid query
-omitted a filter. The raw streaming engine processed
+omitted a filter. The later release check matched **49/54 outcomes** across three suites and
+recorded two cases with correct rows but overly broad or unnecessary filters.
+See the [final translation check](docs/v2/release-review.md#final-translation-check).
+The raw streaming engine processed
 500,000 rows in **0.4801 s before** and **0.4804 s after** the changes, with
 about 22.3 MB peak process RSS in both runs.
 

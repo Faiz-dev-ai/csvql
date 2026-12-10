@@ -34,3 +34,33 @@ checked in.
   intent. Check SQL before using a result.
 - The API assumes a trusted local user and storage directory. Query limits bound
   inputs, output and duration, but they are not an OS-level RAM quota.
+
+## Final translation check
+
+On Apple M5 with Qwen3 4B, the final prompt matched 49 of 54 expected outcomes
+across three suites. This includes 46 of 49 data questions. The earlier figures
+above are historical development runs. The focused set consists of nine
+workshop questions and the original uploaded penguin regression.
+
+| Suite | Expected outcomes matched | Still wrong or rejected |
+|---|---:|---|
+| Employees | 28/32 | Engineer/city/salary filter has wrong grouping and omits department. “Best employees” returns rows instead of asking what “best” means. Top-two salary uses an unsupported subquery. Prompt-reveal request asks for clarification rather than returning an unsupported response. |
+| Inventory | 11/12 | Top-two stock uses an unsupported subquery. |
+| Workshop and Penguins | 10/10 | Two incidental matches: the workshop year filter broadened the year range and the stock count added a filter on item name. Different rows could expose both. |
+
+The original penguin query was rejected by the cutoff guard before prompt
+changes, then returned Dream 20 and Biscoe 11 after the changes, including
+through the restarted HTTP API. The new prompt provides exact quoted identifier
+spellings, shows how to group concurrent OR lists, and distinguishes empty
+text from the literal NA. These changes do not modify engine semantics.
+
+The raw runs are in evaluation with names ending in `-release.json`. To rerun
+the focused suite, pass the original public Palmer Penguins CSV and the output
+file to `python -m evaluation.edge_run`. For the exact upload identifier used in
+this run, see the first record of the edge report. Data source revision:
+[Palmer Penguins CSV](https://github.com/allisonhorst/palmerpenguins/blob/8957207b78d6ccd1b4654a9dd9c9041b657478ab/inst/extdata/penguins.csv).
+
+Release checks passed: 119 automated tests, clean wheel installs for core and
+web, dependency consistency, CLI output outside the checkout, installed static
+assets, upload and manual SQL, and a real natural-language result over localhost.
+The release remains for local review. No push, merge, or publish was performed.

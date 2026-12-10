@@ -2,7 +2,7 @@ import json
 import unittest
 
 from csvql.errors import CsvqlError
-from csvql.nl.schema import Schema
+from csvql.nl.schema import Column, Schema
 from csvql.nl.translator import FakeTranslator, GRAMMAR, Translation, parse_translation, prompt_data
 
 
@@ -37,3 +37,11 @@ class TranslatorTests(unittest.TestCase):
         for question in ('', ' ' * 5, 'x' * 4001):
             with self.assertRaises(CsvqlError):
                 prompt_data(question, Schema('t', (), 0, 100))
+
+    def test_prompt_spells_nonbare_identifiers_without_changing_names(self):
+        names = ('GROUP', 'Item Name', 'A"B', 'plain')
+        schema = Schema('t', tuple(Column(n, 'text', (), 0, 0) for n in names), 0, 100)
+        columns = json.loads(prompt_data('List columns', schema))['schema']['columns']
+        self.assertEqual([column['name'] for column in columns], list(names))
+        self.assertEqual([column.get('sql_identifier') for column in columns],
+                         ['"GROUP"', '"Item Name"', '"A""B"', None])
