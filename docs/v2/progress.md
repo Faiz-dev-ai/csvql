@@ -68,3 +68,14 @@ security guarantee: parsed SQL validation remains mandatory. Tests cover malform
 duplicate-key and extra-output responses, clarification, and untrusted questions.
 93 tests passed (0.473s). Ollama service started locally with required access;
 no download performed. Current phase: Phase 3.
+
+## Phase 3 — complete
+
+Added `csvql/nl/validation.py` and rejection/semantics tests. Uses existing lexer,
+parser and analytical validator; verifies WHERE branches and exact FROM identity.
+Execution plans cap output at configured limit plus one for truncation detection.
+No parser fix was needed. Sampled types do not reject valid filtered mixed-type
+aggregations; actual numeric compatibility remains checked by the engine.
+99 tests passed (0.559s). Prompt injection cannot grant extra dataset access or
+operations; semantic faithfulness of otherwise valid SQL still needs evaluation.
+Current phase: Phase 4.
