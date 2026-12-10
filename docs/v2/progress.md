@@ -168,3 +168,14 @@ as did manual SQL. This run used the original Palmer Penguins CSV at revision
 8957207b78d6ccd1b4654a9dd9c9041b657478ab and local qwen3:4b. The prior employee
 and inventory accuracy reports describe the earlier prompt and are not
 measurements of this revision.
+
+## Compound filter follow-up
+
+The local model repaired unsupported IN but returned incorrect counts when it
+dropped the cutoff or let one OR branch bypass it. Added targeted repair
+feedback and a narrow check for explicit inclusive weight and price limits.
+The guard requires the numeric predicate on every qualifying branch. It checks
+the operator and value, and does not establish that the model chose the correct
+column or fulfilled every other condition. Manual SQL is unaffected.
+118 tests pass, including omission and OR-bypass rejection before execution.
+The earlier accuracy figures do not measure this change.

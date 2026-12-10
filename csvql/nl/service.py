@@ -1,5 +1,6 @@
 """Bounded execution through the original engine in a terminable subprocess."""
 from dataclasses import dataclass
+from decimal import Decimal
 import json
 import re
 from pathlib import Path
@@ -8,6 +9,7 @@ import sys
 import threading
 import time
 
+from csvql.ast import Boolean, Comparison
 from csvql.errors import CsvqlError
 from csvql.nl.schema import extract_schema
 from csvql.nl.translator import Translator, prompt_data
@@ -30,6 +32,30 @@ class Limits:
                 raise ValueError('Resource limits must be positive integers')
         if not 0 < self.execution_seconds <= 120:
             raise ValueError('Execution deadline must be between 0 and 120 seconds')
+
+
+# A deliberately narrow check for explicit inclusive numeric thresholds.
+# This detects omitted predicates without trying to infer the intended column.
+_THRESHOLD = re.compile(r"\b(?:weighing|priced)\s+(at least|at most)\s+(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?)(?![\w,.])", re.I)
+
+
+def check_thresholds(question, expression):
+    required = {(('>=' if phrase.lower() == 'at least' else '<='), Decimal(number.replace(',', '')))
+                for phrase, number in _THRESHOLD.findall(question)}
+    if not required:
+        return
+    def mandatory(node):
+        if isinstance(node, Boolean):
+            left, right = mandatory(node.left), mandatory(node.right)
+            return left & right if node.operator == 'OR' else left | right
+        if isinstance(node, Comparison) and isinstance(node.value, Decimal):
+            return {(node.operator, node.value)}
+        return set()
+
+    required -= mandatory(expression)
+    if required:
+        conditions = ', '.join(f'{op} {value}' for op, value in sorted(required))
+        raise ValidationError(f'The question requests a numeric filter missing or bypassable in WHERE: {conditions}')
 
 
 class QueryService:
@@ -82,7 +108,9 @@ class QueryService:
                     response['sql'] = sql
                 before = time.perf_counter()
                 try:
-                    validate_sql(sql, schema, max_rows=self.limits.max_rows)
+                    plan = validate_sql(sql, schema, max_rows=self.limits.max_rows)
+                    if question is not None:
+                        check_thresholds(question, plan.query['where'])
                     response['validation_status'] = 'passed'
                 except ValidationError as exc:
                     response['validation_status'] = 'failed'
@@ -90,6 +118,13 @@ class QueryService:
                         feedback = f'SQL: {sql[:1000]}\nValidation error: {exc}'
                         if str(exc) in {"Expected FROM but got IDENT ('AS')", "Expected FROM but got IDENT ('as')"}:
                             feedback += '\nRemove AS and the output alias. Use the original column or aggregate.'
+                        if str(exc).casefold() == "expected operator but got ident ('in')":
+                            feedback += ('\nReplace each IN list with parenthesized equality comparisons joined by OR. '
+                                         'Read the original question again and restore every requested filter, '
+                                         'including numeric thresholds missing from the failed SQL.')
+                            for phrase, number in _THRESHOLD.findall(question):
+                                operator = '>=' if phrase.lower() == 'at least' else '<='
+                                feedback += f' Include the requested WHERE predicate {operator} {number.replace(",", "")}. '
                         response['retry_count'] = 1
                         continue
                     else:

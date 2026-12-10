@@ -120,3 +120,45 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(result['retry_count'], 1)
         self.assertIn('SELECT COUNT(*) AS count FROM people', calls[-1])
         self.assertIn('Remove AS', calls[-1])
+
+    def test_in_repair_feedback_and_compound_filter(self):
+        self.path.write_text('island,year,mass\nDream,2008,4000\nDream,2009,4100\n'
+                             'Biscoe,2008,4200\nBiscoe,2009,3999\nBiscoe,2007,5000\n')
+        calls = []
+
+        class Repair:
+            def translate(inner, question, schema, *, feedback=''):
+                calls.append(feedback)
+                if not feedback:
+                    return Translation('sql', 'SELECT island, COUNT(*) FROM people '
+                                       'WHERE year IN (2008, 2009) GROUP BY island')
+                return Translation('sql', 'SELECT island, COUNT(*) FROM people '
+                                   'WHERE (year = 2008 OR year = 2009) AND mass >= 4000 '
+                                   'GROUP BY island ORDER BY COUNT(*) DESC LIMIT 2')
+
+        self.service.translator = Repair()
+        result = self.service.run('people', question='Top two islands by count in 2008 or 2009, mass at least 4000')
+        self.assertIn('parenthesized equality', calls[-1])
+        self.assertIn('numeric thresholds', calls[-1])
+        self.assertEqual(result['retry_count'], 1)
+        self.assertEqual(result['rows'], [{'island': 'Dream', 'COUNT(*)': 2},
+                                          {'island': 'Biscoe', 'COUNT(*)': 1}])
+
+    def test_missing_explicit_mass_threshold_never_reaches_execution(self):
+        self.service.translator = FakeTranslator({
+            'Show people weighing at least 4,000 g': Translation('sql', 'SELECT name FROM people')
+        })
+        with patch('csvql.nl.service.subprocess.run') as worker:
+            result = self.service.run('people', question='Show people weighing at least 4,000 g')
+        self.assertEqual(result['validation_status'], 'failed')
+        self.assertIn('>= 4000', result['error']['message'])
+        worker.assert_not_called()
+
+    def test_or_branch_cannot_bypass_explicit_threshold(self):
+        question = 'Show people weighing at least 4,000 g'
+        self.service.translator = FakeTranslator({
+            question: Translation('sql', "SELECT name FROM people WHERE name = 'Ada' OR salary >= 4000")
+        })
+        with patch('csvql.nl.service.subprocess.run') as worker:
+            self.assertIn('bypassable', self.service.run('people', question=question)['error']['message'])
+            worker.assert_not_called()
