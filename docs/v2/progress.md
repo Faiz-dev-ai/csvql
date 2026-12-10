@@ -58,3 +58,13 @@ unknown types and distinguishes empty from missing cells. Limits: 100 columns,
 per column, 10 MiB input. Header-only datasets are valid. Upload admission will
 separately validate all rows; sampled metadata explicitly does not promise that.
 Regression: 89 tests passed in 0.596s. Current phase: Phase 2.
+
+## Phase 2 — complete
+
+Added provider protocol, strict translation result parsing, explicit deterministic
+fake translator, and grammar-aware prompting in `csvql/nl/translator.py`.
+Questions/schema are JSON data separate from grammar instructions. This is not a
+security guarantee: parsed SQL validation remains mandatory. Tests cover malformed,
+duplicate-key and extra-output responses, clarification, and untrusted questions.
+93 tests passed (0.473s). Ollama service started locally with required access;
+no download performed. Current phase: Phase 3.
