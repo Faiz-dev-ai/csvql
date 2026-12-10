@@ -87,3 +87,13 @@ It is not an accuracy sign-off for arbitrary natural-language queries.
 environments, dependency checks passed, and the installed core CLI and web
 workspace handled smoke queries. Remote main was at the expected base and
 the feature branch did not exist on the remote at the time of review.
+
+## Exhaustive bounded filter check
+
+The engine passed every combination of three predicates over true, false, and
+unknown inputs: six predicate orders, four AND/OR pairs, two parenthesizations,
+and optional outer NOT. That is 96 expressions over 27 input combinations, or
+2,592 truth-table comparisons. The expected values are computed independently
+of the engine. All 123 automated tests passed. This checks SQL execution, not
+whether the model translates every English phrasing or preserves every
+requested filter. The demonstrated Engineering omission remains open.
