@@ -108,3 +108,21 @@ alias does not attempt to interpret every job title or English phrasing.
 With the original question and an added Sales employee in Pune earning 500,000,
 real Qwen3 4B produced the department filter and returned Arjun, Karthik, and
 Anjali only. All 124 automated tests passed.
+
+## Intent review follow-up
+
+The default Ollama workflow now checks generated SQL in a second request before
+starting the query worker. Separate structured decisions cover filters, sorting,
+and result shape. A mismatch shares the existing one-retry budget, uncertain
+intent requests clarification, and an invalid or unavailable review prevents
+execution. Manual SQL uses the existing SQL validation path.
+
+Real Qwen3 4B rejected deliberately valid candidates missing the Engineering
+filter, sorting highest salaries in ascending order, and dropping the name
+tie-breaker. It approved and returned the independently checked results for
+typo-heavy ranking and grouped counts, informal two-key sorting, the informal
+island list, and “names of enginering ppl in pune or bengaluru who make at least
+300000 pls” with a contrast Sales employee present. The earlier single-verdict
+prototype sometimes contradicted its explanation and was replaced. A second
+request to the same model remains fallible and adds inference latency. These
+targeted results do not replace or update the earlier 54-case accuracy scores.

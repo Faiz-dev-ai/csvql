@@ -11,6 +11,7 @@ import time
 
 from csvql.ast import Boolean, Comparison
 from csvql.errors import CsvqlError
+from csvql.nl.intent import IntentReviewer
 from csvql.nl.schema import extract_schema
 from csvql.nl.translator import Translator, prompt_data
 from csvql.nl.validation import ValidationError, validate_sql
@@ -59,8 +60,8 @@ def mandatory_comparisons(node):
 
 
 _ENGINEERS = re.compile(
-    r"^(?P<prefix>\s*(?:list|show|give me)\s+(?:the\s+)?(?:names?\s+of\s+)?(?:the\s+)?)"
-    r"engineers(?=\s+(?:in|who)\s)", re.I
+    r"^(?P<prefix>\s*(?:(?:list|show|give me)\s+)?(?:the\s+)?(?:names?\s+of\s+)?(?:the\s+)?)"
+    r"(?:engineers|engin(?:e)?ering\s+(?:people|ppl|employees))(?=\s+(?:in|who)\s)", re.I
 )
 
 
@@ -83,18 +84,20 @@ def engineering_cohort(question, schema):
 class QueryService:
     """Dataset mappings are supplied by trusted server code, never clients."""
     def __init__(self, datasets: dict[str, Path], translator: Translator | None = None,
-                 limits: Limits | None = None):
+                 limits: Limits | None = None, *, intent_reviewer: IntentReviewer | None = None):
         self.datasets = dict(datasets)
         self.translator = translator
+        self.intent_reviewer = (intent_reviewer if intent_reviewer is not None
+                                else getattr(translator, 'review_intent', None))
         self.limits = limits or Limits()
         self._slots = threading.BoundedSemaphore(2)
 
     def run(self, dataset_id: str, *, sql: str = '', question: str | None = None) -> dict:
         started = time.perf_counter()
         timings = dict.fromkeys(('translation_ms', 'validation_ms', 'execution_ms',
-                                 'serialization_ms', 'total_ms'), 0.0)
+                                 'serialization_ms', 'intent_ms', 'total_ms'), 0.0)
         response = {'status': 'error', 'dataset_id': dataset_id, 'question': question,
-                    'sql': sql, 'validation_status': 'not_run', 'columns': [], 'rows': [],
+                    'sql': sql, 'validation_status': 'not_run', 'intent_status': 'not_run', 'columns': [], 'rows': [],
                     'row_count': 0, 'truncated': False, 'retry_count': 0,
                     'timings': timings, 'error': None}
 
@@ -130,6 +133,7 @@ class QueryService:
                         return response
                     sql = translation.sql
                     response['sql'] = sql
+                    response['intent_status'] = 'not_run'
                 before = time.perf_counter()
                 try:
                     plan = validate_sql(sql, schema, max_rows=self.limits.max_rows)
@@ -162,6 +166,25 @@ class QueryService:
                         return failure('validation_error', str(exc))
                 finally:
                     timings['validation_ms'] += (time.perf_counter() - before) * 1000
+                if question is not None and self.intent_reviewer is not None:
+                    before = time.perf_counter()
+                    try:
+                        review = self.intent_reviewer(question, schema, sql)
+                    except CsvqlError as exc:
+                        response['intent_status'] = 'unavailable'
+                        return failure('intent_unavailable', str(exc))
+                    finally:
+                        timings['intent_ms'] += (time.perf_counter() - before) * 1000
+                    response['intent_status'] = review.status
+                    if review.status == 'uncertain':
+                        response.update(status='clarification', message=review.reason)
+                        return response
+                    if review.status != 'match':
+                        if attempt == 0:
+                            feedback = f'SQL: {sql[:1000]}\nIntent mismatch: {review.reason}'
+                            response['retry_count'] = 1
+                            continue
+                        return failure('intent_mismatch', review.reason)
                 request = dict(vars(self.limits), path=str(path), dataset_id=dataset_id, sql=sql)
                 worker_started = time.perf_counter()
                 try:

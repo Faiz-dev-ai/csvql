@@ -79,8 +79,13 @@ function render(result, sqlMode) {
   const badge = byId('validation');
   badge.hidden = !result.validation_status || result.validation_status === 'not_run';
   const passed = result.validation_status === 'passed';
-  badge.textContent = passed ? (result.error ? 'Execution failed' : 'SQL validated') : 'Validation failed';
-  badge.className = 'pill ' + (passed && !result.error ? 'good' : 'bad');
+  const intent = result.intent_status;
+  const intentFailed = ['mismatch', 'uncertain', 'unavailable'].includes(intent);
+  badge.textContent = intentFailed ? 'Intent check stopped query'
+    : !passed ? 'Validation failed'
+    : result.error ? 'Execution failed'
+    : intent === 'match' ? 'SQL and intent checked' : 'SQL validated';
+  badge.className = 'pill ' + (passed && !result.error && !intentFailed ? 'good' : 'bad');
   const status = byId('status');
   status.classList.toggle('error', Boolean(result.error));
   if (result.status === 'success') {
@@ -111,10 +116,10 @@ function render(result, sqlMode) {
   metrics.replaceChildren();
   metrics.hidden = !result.timings;
   for (const [key, label] of Object.entries({
-    translation_ms: 'Translation', validation_ms: 'Validation', execution_ms: 'Execution',
+    translation_ms: 'Translation', validation_ms: 'Validation', intent_ms: 'Intent check', execution_ms: 'Execution',
     serialization_ms: 'Serialization', total_ms: 'Total'
   })) {
-    if (result.timings?.[key] == null || (key === 'translation_ms' && sqlMode)) continue;
+    if (result.timings?.[key] == null || ((key === 'translation_ms' || key === 'intent_ms') && sqlMode)) continue;
     const group = node('div', '');
     group.append(node('dt', label), node('dd', `${result.timings[key].toFixed(2)} ms`));
     metrics.append(group);

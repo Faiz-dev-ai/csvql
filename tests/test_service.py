@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from csvql.errors import CsvqlError
+from csvql.nl.intent import IntentReview
 from csvql.nl.service import Limits, QueryService
 from csvql.nl.translator import FakeTranslator, Translation
 
@@ -212,3 +214,64 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('remove DISTINCT', calls[-1])
         self.assertEqual(result['rows'], [{'island': 'Biscoe'}, {'island': 'Dream'}, {'island': 'Torgersen'}])
         self.assertEqual(result['row_count'], 3)
+
+    def test_intent_check_prevents_execution_when_filter_is_still_missing(self):
+        question = 'giv me only ada plz'
+        self.service.translator = FakeTranslator({question: Translation('sql', 'SELECT name FROM people')})
+        self.service.intent_reviewer = lambda *args: IntentReview('mismatch', 'Missing name filter')
+        with patch('csvql.nl.service.subprocess.run') as worker:
+            result = self.service.run('people', question=question)
+            self.assertEqual(result['error']['code'], 'intent_mismatch')
+            self.assertEqual(result['intent_status'], 'mismatch')
+            self.assertEqual(result['retry_count'], 1)
+            worker.assert_not_called()
+
+    def test_intent_review_rechecks_repaired_sort_before_execution(self):
+        question = 'top two salaryy names higest first pls'
+
+        class Repair:
+            def translate(inner, request, schema, *, feedback=''):
+                direction = 'DESC' if feedback else 'ASC'
+                return Translation('sql', f'SELECT name FROM people ORDER BY salary {direction} LIMIT 2')
+
+        reviewed = []
+
+        def review(request, schema, sql):
+            reviewed.append(sql)
+            if 'ASC' in sql:
+                return IntentReview('mismatch', 'Highest salary must sort descending.')
+            return IntentReview('match', 'Descending salary and two rows.')
+
+        self.service.translator = Repair()
+        self.service.intent_reviewer = review
+        result = self.service.run('people', question=question)
+        self.assertEqual(result['intent_status'], 'match')
+        self.assertEqual(len(reviewed), 2)
+        self.assertEqual(result['rows'], [{'name': 'Ben'}, {'name': 'Ada'}])
+
+    def test_unavailable_intent_review_fails_closed_and_manual_sql_still_runs(self):
+        question = 'show ada'
+        sql = "SELECT name FROM people WHERE name = 'Ada'"
+        self.service.translator = FakeTranslator({question: Translation('sql', sql)})
+
+        def unavailable(*args):
+            raise CsvqlError('Invalid reviewer response')
+
+        self.service.intent_reviewer = unavailable
+        with patch('csvql.nl.service.subprocess.run') as worker:
+            result = self.service.run('people', question=question)
+            self.assertEqual(result['error']['code'], 'intent_unavailable')
+            worker.assert_not_called()
+        result = self.query(sql)
+        self.assertEqual(result['rows'], [{'name': 'Ada'}])
+        self.assertEqual(result['intent_status'], 'not_run')
+
+    def test_uncertain_intent_requests_clarification_without_execution(self):
+        question = 'giv me the good ones'
+        self.service.translator = FakeTranslator({question: Translation('sql', 'SELECT name FROM people')})
+        self.service.intent_reviewer = lambda *args: IntentReview('uncertain', 'Which metric defines good?')
+        with patch('csvql.nl.service.subprocess.run') as worker:
+            result = self.service.run('people', question=question)
+            self.assertEqual(result['status'], 'clarification')
+            self.assertEqual(result['message'], 'Which metric defines good?')
+            worker.assert_not_called()

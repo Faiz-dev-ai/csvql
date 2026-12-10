@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from csvql.errors import CsvqlError
+from csvql.nl.intent import IntentReview, REVIEW_PROMPT, REVIEW_SCHEMA, parse_review
 from csvql.nl.schema import Schema
 from csvql.nl.translator import GRAMMAR, Translation, parse_translation, prompt_data
 
@@ -71,11 +72,22 @@ class OllamaTranslator:
             'status': {'type': 'string', 'enum': ['sql', 'unsupported', 'clarification']},
             'sql': {'type': 'string'}, 'message': {'type': 'string'}},
             'required': ['status', 'sql', 'message'], 'additionalProperties': False}
+        content = self._chat(GRAMMAR,
+                             'Translate the question in this data object. Return the translation object, not the input.\n'
+                             + prompt_data(question, schema, feedback), output_schema)
+        return parse_translation(content)
+
+    def review_intent(self, question: str, schema: Schema, sql: str) -> IntentReview:
+        data = {'question': question, 'dataset_id': schema.dataset_id, 'columns': schema.names,
+                'candidate_sql': sql}
+        return parse_review(self._chat(REVIEW_PROMPT, json.dumps(data, ensure_ascii=True), REVIEW_SCHEMA))
+
+    def _chat(self, instructions: str, data: str, output_schema: dict) -> str:
         payload = {'model': self.model, 'stream': False, 'think': False, 'format': output_schema,
                    'keep_alive': '5m',
                    'options': {'temperature': 0, 'seed': 0, 'num_predict': 512, 'num_ctx': 8192},
-                   'messages': [{'role': 'system', 'content': GRAMMAR},
-                                {'role': 'user', 'content': 'Translate the question in this data object. Return the translation object, not the input.\n' + prompt_data(question, schema, feedback)}]}
+                   'messages': [{'role': 'system', 'content': instructions},
+                                {'role': 'user', 'content': data}]}
         try:
             # A process deadline also bounds a server that trickles response bytes.
             process = subprocess.run([sys.executable, '-m', 'csvql.nl.ollama'],
@@ -90,7 +102,10 @@ class OllamaTranslator:
                 raise CsvqlError(data['error'])
             if not data.get('done') or data.get('done_reason') == 'length':
                 raise CsvqlError('Ollama output was incomplete; simplify the question')
-            return parse_translation(data['message']['content'])
+            content = data['message']['content']
+            if not isinstance(content, str):
+                raise ValueError('expected message text')
+            return content
         except (ValueError, KeyError, TypeError, RecursionError) as exc:
             raise CsvqlError('Ollama returned an invalid translation response') from exc
 

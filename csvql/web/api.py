@@ -47,6 +47,7 @@ class QueryResponse(BaseModel):
     question: str | None
     sql: str
     validation_status: str
+    intent_status: str
     columns: list[str]
     rows: list[dict[str, str | int | None]]
     row_count: int
@@ -66,7 +67,7 @@ def query_response(result):
         return result
     status = {
         'dataset_not_found': 404, 'validation_error': 422, 'request_error': 422,
-        'execution_error': 422, 'busy': 429, 'translation_unavailable': 503,
+        'execution_error': 422, 'intent_mismatch': 422, 'intent_unavailable': 503, 'busy': 429, 'translation_unavailable': 503,
         'execution_timeout': 504, 'service_error': 500,
     }.get(result['error']['code'], 500)
     return JSONResponse(result, status)

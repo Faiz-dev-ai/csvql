@@ -33,3 +33,23 @@ class OllamaTests(unittest.TestCase):
             with patch('csvql.nl.ollama.subprocess.run', return_value=subprocess.CompletedProcess([], 0, json.dumps(output))):
                 with self.assertRaises(CsvqlError):
                     OllamaTranslator().translate('rows', Schema('t', (), 0, 100))
+
+    def test_reviewer_rejects_invalid_and_duplicate_verdicts(self):
+        for payload in ('{}', '[]', '{"status":"match","status":"mismatch"}',
+                        '{"status":"match","reason":""}', '{"status":"yes","reason":"ok"}'):
+            output = {'done': True, 'message': {'content': payload}}
+            with patch('csvql.nl.ollama.subprocess.run',
+                       return_value=subprocess.CompletedProcess([], 0, json.dumps(output))):
+                with self.assertRaisesRegex(CsvqlError, 'invalid response'):
+                    OllamaTranslator().review_intent('rowz', Schema('t', (), 0, 100), 'SELECT * FROM t')
+
+    def test_one_failed_check_blocks_even_if_other_checks_match(self):
+        content = json.dumps(dict(reason='City filter omitted', filters='mismatch',
+                                  ordering='match', result_shape='match'))
+        output = {'done': True, 'message': {'content': content}}
+        with patch('csvql.nl.ollama.subprocess.run',
+                   return_value=subprocess.CompletedProcess([], 0, json.dumps(output))):
+            result = OllamaTranslator().review_intent('namez in pune', Schema('t', (), 0, 100),
+                                                     'SELECT name FROM t')
+        self.assertEqual(result.status, 'mismatch')
+        self.assertEqual(result.reason, 'City filter omitted')

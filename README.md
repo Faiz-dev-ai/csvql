@@ -92,6 +92,12 @@ worker. The worker caps results at 500 rows and 1 MiB by default, limits sort
 rows and groups, and is terminated after five seconds. Translation runs on the
 local Ollama interface with bounded time and response size. Questions and
 sample values are untrusted, and valid SQL can still misinterpret either.
+Generated SQL also gets a second local Ollama review before execution. The
+review separately checks filters, ordering, and result shape. A mismatch gets
+one repair attempt if the request still has its retry available. If the reviewer
+still disagrees, is unavailable, or needs clarification, the SQL does not run.
+This review adds model latency and can miss errors or reject equivalent SQL.
+Manual SQL goes through the ordinary SQL validator.
 Read the SQL before relying on a model result. This workspace is for local use.
 
 On an Apple M5 with macOS arm64, Python 3.11.15, and Ollama 0.40.3, the
