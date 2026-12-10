@@ -115,3 +115,10 @@ data questions. All four unsupported cases avoided execution. Failed cases
 include dropped filters, incomplete GROUP BY and a refusal category mismatch.
 The 500k-row raw-engine baseline and follow-up were 0.4801s and 0.4804s.
 See evaluation/qwen3-4b-initial.json and benchmarks/v2-after.json.
+
+### Prompt revision
+
+Added generic clause examples and an explicit check for filtering, grouping,
+and Boolean precedence. The same 32-case set improved to 28/32 overall and
+25/27 data answers. This is a development evaluation, not a held-out estimate.
+All four unsupported cases avoided execution. See evaluation/qwen3-4b.json.
