@@ -1,0 +1,81 @@
+from dataclasses import replace
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from csvql.nl.service import Limits, QueryService
+from csvql.nl.translator import FakeTranslator, Translation
+
+
+class ServiceTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name) / 'data.csv'
+        self.path.write_text('name,salary\nAda,2.5\nBen,10\nCara\n')
+        self.service = QueryService({'people': self.path})
+
+    def query(self, sql):
+        return self.service.run('people', sql=sql)
+
+    def test_results_and_serialization(self):
+        result = self.query('SELECT SUM(salary), COUNT(*) FROM people')
+        self.assertEqual(result['status'], 'success')
+        self.assertEqual(result['rows'], [{'SUM(salary)': '12.5', 'COUNT(*)': 3}])
+        self.assertGreater(result['timings']['total_ms'], result['timings']['execution_ms'])
+        result = self.query("SELECT * FROM people WHERE name = 'Cara'")
+        self.assertIsNone(result['rows'][0]['salary'])
+
+    def test_empty_columns_and_truncation(self):
+        result = self.query('SELECT name FROM people LIMIT 0')
+        self.assertEqual(result['columns'], ['name'])
+        self.assertEqual(result['rows'], [])
+        self.service.limits = replace(self.service.limits, max_rows=2)
+        self.assertTrue(self.query('SELECT * FROM people')['truncated'])
+        self.assertFalse(self.query('SELECT * FROM people LIMIT 2')['truncated'])
+
+    def test_rejection_never_launches_worker(self):
+        with patch('csvql.nl.service.subprocess.run') as worker:
+            self.assertEqual(self.query('SELECT * FROM secret')['error']['code'], 'validation_error')
+            self.assertEqual(self.service.run('../secret', sql='SELECT * FROM people')['error']['code'], 'dataset_not_found')
+            worker.assert_not_called()
+
+    def test_real_timeout_and_resource_limits(self):
+        self.service.limits = replace(self.service.limits, execution_seconds=0.000001)
+        self.assertEqual(self.query('SELECT * FROM people')['error']['code'], 'execution_timeout')
+        self.service.limits = Limits(max_sort_rows=1)
+        self.assertEqual(self.query('SELECT * FROM people ORDER BY salary')['error']['code'], 'execution_error')
+        self.service.limits = Limits(max_result_bytes=1)
+        self.assertEqual(self.query('SELECT * FROM people')['error']['code'], 'execution_error')
+
+    def test_fake_and_clarification(self):
+        self.service.translator = FakeTranslator({'count': Translation('sql', 'SELECT COUNT(*) FROM people')})
+        self.assertEqual(self.service.run('people', question='count')['rows'], [{'COUNT(*)': 3}])
+        self.assertEqual(self.service.run('people', question='?')['status'], 'clarification')
+
+    def test_exactly_one_repair_and_no_unauthorized_retry(self):
+        class Repair:
+            calls = 0
+            def translate(inner, question, schema, *, feedback=''):
+                inner.calls += 1
+                return Translation('sql', 'SELECT missing FROM people' if not feedback else 'SELECT name FROM people')
+        translator = Repair()
+        self.service.translator = translator
+        result = self.service.run('people', question='names')
+        self.assertEqual(result['status'], 'success')
+        self.assertEqual(result['retry_count'], 1)
+        self.assertEqual(translator.calls, 2)
+        self.service.translator = FakeTranslator({'bad': Translation('sql', 'SELECT * FROM secret')})
+        self.assertEqual(self.service.run('people', question='bad')['retry_count'], 0)
+        self.service.translator = FakeTranslator({'bad': Translation('sql', 'SELECT missing FROM people')})
+        result = self.service.run('people', question='bad')
+        self.assertEqual(result['status'], 'error')
+        self.assertEqual(result['retry_count'], 1)
+
+    def test_concurrency_admission(self):
+        self.service._slots.acquire()
+        self.service._slots.acquire()
+        self.assertEqual(self.query('SELECT * FROM people')['error']['code'], 'busy')
+        self.service._slots.release()
+        self.service._slots.release()

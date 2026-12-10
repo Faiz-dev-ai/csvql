@@ -1,0 +1,123 @@
+"""Bounded execution through the original engine in a terminable subprocess."""
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import subprocess
+import sys
+import threading
+import time
+
+from csvql.errors import CsvqlError
+from csvql.nl.schema import extract_schema
+from csvql.nl.translator import Translator, prompt_data
+from csvql.nl.validation import ValidationError, validate_sql
+
+
+@dataclass(frozen=True)
+class Limits:
+    max_rows: int = 500
+    max_input_bytes: int = 10 * 1024 * 1024
+    max_result_bytes: int = 1024 * 1024
+    max_groups: int = 10000
+    max_sort_rows: int = 10000
+    execution_seconds: float = 5.0
+
+    def __post_init__(self):
+        for value in (self.max_rows, self.max_input_bytes, self.max_result_bytes,
+                      self.max_groups, self.max_sort_rows):
+            if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+                raise ValueError('Resource limits must be positive integers')
+        if not 0 < self.execution_seconds <= 120:
+            raise ValueError('Execution deadline must be between 0 and 120 seconds')
+
+
+class QueryService:
+    """Dataset mappings are supplied by trusted server code, never clients."""
+    def __init__(self, datasets: dict[str, Path], translator: Translator | None = None,
+                 limits: Limits | None = None):
+        self.datasets = dict(datasets)
+        self.translator = translator
+        self.limits = limits or Limits()
+        self._slots = threading.BoundedSemaphore(2)
+
+    def run(self, dataset_id: str, *, sql: str = '', question: str | None = None) -> dict:
+        started = time.perf_counter()
+        timings = dict.fromkeys(('translation_ms', 'validation_ms', 'execution_ms',
+                                 'serialization_ms', 'total_ms'), 0.0)
+        response = {'status': 'error', 'dataset_id': dataset_id, 'question': question,
+                    'sql': sql, 'validation_status': 'not_run', 'columns': [], 'rows': [],
+                    'row_count': 0, 'truncated': False, 'retry_count': 0,
+                    'timings': timings, 'error': None}
+
+        def failure(code, message):
+            response['error'] = {'code': code, 'message': message}
+            return response
+
+        acquired = self._slots.acquire(blocking=False)
+        try:
+            if not acquired:
+                return failure('busy', 'Two queries are already running; try again shortly')
+            path = self.datasets.get(dataset_id)
+            if path is None:
+                return failure('dataset_not_found', 'Select an approved dataset')
+            schema = extract_schema(path, dataset_id, max_bytes=self.limits.max_input_bytes)
+            if question is not None:
+                prompt_data(question, schema)  # Enforce the contract for every provider.
+                if self.translator is None:
+                    return failure('translation_unavailable', 'Configure a local Ollama model')
+            feedback = ''
+            for attempt in range(2):
+                if question is not None:
+                    before = time.perf_counter()
+                    try:
+                        translation = self.translator.translate(question, schema, feedback=feedback)
+                    finally:
+                        timings['translation_ms'] += (time.perf_counter() - before) * 1000
+                    if translation.status != 'sql':
+                        response['status'] = translation.status
+                        response['message'] = translation.message
+                        return response
+                    sql = translation.sql
+                    response['sql'] = sql
+                before = time.perf_counter()
+                try:
+                    validate_sql(sql, schema, max_rows=self.limits.max_rows)
+                    response['validation_status'] = 'passed'
+                    break
+                except ValidationError as exc:
+                    response['validation_status'] = 'failed'
+                    if question is not None and attempt == 0 and exc.repairable:
+                        feedback = str(exc)
+                        response['retry_count'] = 1
+                    else:
+                        return failure('validation_error', str(exc))
+                finally:
+                    timings['validation_ms'] += (time.perf_counter() - before) * 1000
+            request = dict(vars(self.limits), path=str(path), dataset_id=dataset_id, sql=sql)
+            try:
+                # subprocess.run kills and reaps the worker on timeout, including
+                # time spent reading input and serializing results.
+                process = subprocess.run([sys.executable, '-m', 'csvql.nl.worker'],
+                                         input=json.dumps(request), capture_output=True, text=True,
+                                         timeout=self.limits.execution_seconds)
+            except subprocess.TimeoutExpired:
+                return failure('execution_timeout', 'Query exceeded its deadline and was terminated')
+            if process.returncode or len(process.stdout) > self.limits.max_result_bytes + 100000:
+                return failure('execution_error', 'Query worker failed or exceeded its output limit')
+            payload = json.loads(process.stdout)
+            if not payload['ok']:
+                # Do not expose trusted filesystem paths in public errors.
+                return failure('execution_error', payload['message'].replace(str(path), '[dataset]'))
+            result = payload['result']
+            timings.update({key: result.pop(key) for key in ('execution_ms', 'serialization_ms')})
+            response.update(result, status='success')
+            return response
+        except CsvqlError as exc:
+            return failure('request_error', str(exc).replace(str(self.datasets.get(dataset_id, '')), '[dataset]')
+                           if dataset_id in self.datasets else str(exc))
+        except (OSError, ValueError, KeyError):
+            return failure('service_error', 'Query service failed; check the local server configuration')
+        finally:
+            if acquired:
+                self._slots.release()
+            timings['total_ms'] = (time.perf_counter() - started) * 1000

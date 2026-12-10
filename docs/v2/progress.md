@@ -79,3 +79,15 @@ aggregations; actual numeric compatibility remains checked by the engine.
 99 tests passed (0.559s). Prompt injection cannot grant extra dataset access or
 operations; semantic faithfulness of otherwise valid SQL still needs evaluation.
 Current phase: Phase 4.
+
+## Phase 4 — complete
+
+Added service and private subprocess worker with structured status, exact decimal
+serialization, empty-result columns, measured timings and actual truncation.
+Two-query admission cap; input/result bytes, groups, sort rows and wall-clock
+execution are bounded. `subprocess.run(timeout=...)` kills and reaps timed-out
+workers; generators close on every normal/error exit. Deadline includes process
+startup and worker serialization. Aggregate/sort limits are counts, not RAM quotas.
+106 tests passed (0.685s), including real subprocess timeout, byte/sort rejection,
+no worker launch for unauthorized SQL, and exactly one repair attempt.
+Current phase: Phase 5. No changes to the original engine.
