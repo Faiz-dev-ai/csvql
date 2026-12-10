@@ -98,3 +98,11 @@ Added local Ollama integration, structured output, loopback-only transport and a
 translation deadline. The first real request echoed its input and was rejected.
 With a JSON schema constraint, qwen3:4b returned the correct top three employees
 in 1.261 seconds end to end on Apple M5. 109 tests passed. Phase 6 follows.
+
+## Phase 6
+
+Added the optional FastAPI API, packaged employee fixture and HTTP tests. Uploads
+use a bounded text/csv body and X-Filename, validate every row, then publish
+under a unique ID. Tested all five endpoints over localhost, including a real
+Ollama count and a query against an uploaded file. 113 tests passed with extras.
+Phase 7 follows.

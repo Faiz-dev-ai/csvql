@@ -34,7 +34,7 @@ class Schema:
 
 
 def extract_schema(path: Path, dataset_id: str, *, sample_limit: int = 100,
-                   max_bytes: int = 10 * 1024 * 1024) -> Schema:
+                   max_bytes: int = 10 * 1024 * 1024, validate_all: bool = False) -> Schema:
     """Inspect at most sample_limit rows. Types never coerce source values.
 
     Missing trailing cells are legal, as in the engine. Excess cells, duplicate
@@ -60,7 +60,7 @@ def extract_schema(path: Path, dataset_id: str, *, sample_limit: int = 100,
             empty = [0] * len(headers)
             missing = [0] * len(headers)
             count = 0
-            while count < sample_limit:
+            while validate_all or count < sample_limit:
                 row = next(reader, None)
                 if row is None:
                     break
@@ -68,14 +68,16 @@ def extract_schema(path: Path, dataset_id: str, *, sample_limit: int = 100,
                     continue
                 if len(row) > len(headers):
                     raise CsvqlError(f"CSV row at line {reader.line_num} has more fields than the header")
+                if any('\x00' in value for value in row):
+                    raise CsvqlError("CSV values must not contain NUL")
+                if count == sample_limit:
+                    continue
                 count += 1
                 for i in range(len(headers)):
                     if i >= len(row):
                         missing[i] += 1
                         continue
                     value = row[i]
-                    if '\x00' in value:
-                        raise CsvqlError("CSV values must not contain NUL")
                     if not value.strip():
                         empty[i] += 1
                     else:
