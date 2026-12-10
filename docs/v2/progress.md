@@ -48,3 +48,13 @@ schema/translation/service packages and optional web dependencies in sequence.
 Ollama executable and local `qwen3:4b` manifest exist; localhost service was
 unavailable during initial inspection. No model downloaded. Real inference
 remains unverified. Phases 1–9 remain; final release needs all acceptance checks.
+
+## Phase 1 — complete
+
+Added `csvql/nl/schema.py`, package initializer and `tests/test_schema.py`.
+Bounded sampling preserves exact names, reports advisory numeric/text/mixed/
+unknown types and distinguishes empty from missing cells. Limits: 100 columns,
+256-character headers, 100 sampled rows by default, three 120-character previews
+per column, 10 MiB input. Header-only datasets are valid. Upload admission will
+separately validate all rows; sampled metadata explicitly does not promise that.
+Regression: 89 tests passed in 0.596s. Current phase: Phase 2.
