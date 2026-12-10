@@ -33,8 +33,13 @@ def run(request: dict) -> dict:
             if size > request['max_result_bytes']:
                 raise CsvqlError('Result exceeds byte limit; select fewer columns or rows')
             rows.append(normalized)
+    overall_count = None
+    if request.get('overall_sql'):
+        overall = validate_sql(request['overall_sql'], schema, max_rows=request['max_rows'])
+        with closing(execute(overall.query, request['path'])) as stream:
+            overall_count = next(stream)['COUNT(*)']
     elapsed = time.perf_counter() - start
-    return {'rows': rows, 'columns': plan.columns, 'row_count': len(rows), 'truncated': truncated,
+    return {'overall_count': overall_count, 'rows': rows, 'columns': plan.columns, 'row_count': len(rows), 'truncated': truncated,
             'execution_ms': max(0.0, elapsed - serialization) * 1000,
             'serialization_ms': serialization * 1000}
 

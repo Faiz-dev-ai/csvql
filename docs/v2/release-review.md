@@ -126,3 +126,19 @@ island list, and “names of enginering ppl in pune or bengaluru who make at lea
 prototype sometimes contradicted its explanation and was replaced. A second
 request to the same model remains fallible and adds inference latency. These
 targeted results do not replace or update the earlier 54-case accuracy scores.
+
+## Overall counts with breakdowns
+
+Plain-English grouped row-count queries can now include an explicit overall
+count and a breakdown. CSVQL derives a second COUNT(*) statement from the
+validated filter tree. It validates both statements, reviews their combined
+intent, then executes them under the same worker deadline. The overall count
+covers all matching rows even when the breakdown display is capped. The UI
+shows the overall count, breakdown rows, and both generated statements.
+Unsupported or repeatedly mismatched requests receive suggestions where
+applicable. This is scoped to one total and a grouped row count.
+
+The original user wording on the Palmer Penguins upload returned 168 male
+records overall, with Biscoe 83, Dream 62, and Torgersen 23. A deterministic
+test verifies that a capped breakdown keeps the overall count and preserves
+escaped text in the shared filter. All 133 automated tests passed.

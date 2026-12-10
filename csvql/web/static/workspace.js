@@ -89,13 +89,17 @@ function render(result, sqlMode) {
   const status = byId('status');
   status.classList.toggle('error', Boolean(result.error));
   if (result.status === 'success') {
-    status.textContent = result.row_count ? `${result.row_count} rows returned${result.truncated ? ' · capped' : ''}` : 'No matching rows.';
+    status.textContent = result.overall_count != null
+      ? `Overall count: ${result.overall_count} · ${result.row_count} breakdown rows${result.truncated ? ' · breakdown capped' : ''}`
+      : result.row_count ? `${result.row_count} rows returned${result.truncated ? ' · capped' : ''}` : 'No matching rows.';
   } else {
     status.textContent = result.error?.message || result.message || 'Query could not be completed.';
   }
+  byId('suggestion').hidden = !result.suggestion;
+  byId('suggestion').textContent = result.suggestion || '';
   byId('sql-box').hidden = !result.sql;
-  byId('sql-title').textContent = sqlMode ? 'Submitted SQL' : 'Generated SQL';
-  byId('sql').replaceChildren(...highlight(result.sql || ''));
+  byId('sql-title').textContent = sqlMode ? 'Submitted SQL' : result.overall_sql ? 'Generated SQL · two separate queries' : 'Generated SQL';
+  byId('sql').replaceChildren(...highlight(result.overall_sql ? `${result.sql.replace(/;\s*$/, '')};\n\n${result.overall_sql};` : result.sql || ''));
   const table = byId('table');
   table.replaceChildren();
   byId('table-wrap').hidden = !result.columns?.length || result.status !== 'success';

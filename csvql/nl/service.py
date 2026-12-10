@@ -11,6 +11,7 @@ import time
 
 from csvql.ast import Boolean, Comparison
 from csvql.errors import CsvqlError
+from csvql.nl.breakdown import overall_count_sql
 from csvql.nl.intent import IntentReviewer
 from csvql.nl.schema import extract_schema
 from csvql.nl.translator import Translator, prompt_data
@@ -99,6 +100,7 @@ class QueryService:
         response = {'status': 'error', 'dataset_id': dataset_id, 'question': question,
                     'sql': sql, 'validation_status': 'not_run', 'intent_status': 'not_run', 'columns': [], 'rows': [],
                     'row_count': 0, 'truncated': False, 'retry_count': 0,
+                    'overall_count': None, 'overall_sql': None, 'suggestion': None,
                     'timings': timings, 'error': None}
 
         def failure(code, message):
@@ -130,10 +132,13 @@ class QueryService:
                     if translation.status != 'sql':
                         response['status'] = translation.status
                         response['message'] = translation.message
+                        if translation.status == 'unsupported':
+                            response['suggestion'] = 'Try a count, a filtered list, or a breakdown from this CSV.'
                         return response
                     sql = translation.sql
                     response['sql'] = sql
                     response['intent_status'] = 'not_run'
+                    response['overall_sql'] = None
                 before = time.perf_counter()
                 try:
                     plan = validate_sql(sql, schema, max_rows=self.limits.max_rows)
@@ -143,6 +148,11 @@ class QueryService:
                             raise ValidationError(
                                 f'Apply {cohort.column} = {cohort.value!r} to every WHERE branch'
                             )
+                    if question is not None:
+                        overall_sql = overall_count_sql(question, plan.query)
+                        if overall_sql is not None:
+                            validate_sql(overall_sql, schema, max_rows=self.limits.max_rows)
+                            response['overall_sql'] = overall_sql
                     response['validation_status'] = 'passed'
                 except ValidationError as exc:
                     response['validation_status'] = 'failed'
@@ -169,7 +179,11 @@ class QueryService:
                 if question is not None and self.intent_reviewer is not None:
                     before = time.perf_counter()
                     try:
-                        review = self.intent_reviewer(question, schema, sql)
+                        candidate = (
+                            f'Breakdown SQL: {sql}\nOverall count SQL: {response["overall_sql"]}'
+                            if response['overall_sql'] else sql
+                        )
+                        review = self.intent_reviewer(question, schema, candidate)
                     except CsvqlError as exc:
                         response['intent_status'] = 'unavailable'
                         return failure('intent_unavailable', str(exc))
@@ -184,8 +198,14 @@ class QueryService:
                             feedback = f'SQL: {sql[:1000]}\nIntent mismatch: {review.reason}'
                             response['retry_count'] = 1
                             continue
+                        response['suggestion'] = (
+                            'Try asking for the total first, then for the breakdown using the same filters.'
+                            if response['overall_sql'] else
+                            'Try asking for one result at a time and naming the filters or sort order you want.'
+                        )
                         return failure('intent_mismatch', review.reason)
-                request = dict(vars(self.limits), path=str(path), dataset_id=dataset_id, sql=sql)
+                request = dict(vars(self.limits), path=str(path), dataset_id=dataset_id,
+                               sql=sql, overall_sql=response['overall_sql'])
                 worker_started = time.perf_counter()
                 try:
                     # subprocess.run kills and reaps the worker on timeout, including

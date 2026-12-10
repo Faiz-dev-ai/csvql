@@ -275,3 +275,30 @@ class ServiceTests(unittest.TestCase):
             self.assertEqual(result['status'], 'clarification')
             self.assertEqual(result['message'], 'Which metric defines good?')
             worker.assert_not_called()
+
+    def test_explicit_total_and_breakdown_share_filters_even_when_breakdown_is_capped(self):
+        from dataclasses import replace
+        self.path.write_text("island,label\nBiscoe,O'Brien\nDream,O'Brien\nDream,O'Brien\nTorgersen,Other\n")
+        self.service.limits = replace(self.service.limits, max_rows=1)
+        question = "how many O'Brien rows in the entire dataset and which island"
+        sql = "SELECT island, COUNT(*) FROM people WHERE label = 'O''Brien' GROUP BY island ORDER BY island"
+        self.service.translator = FakeTranslator({question: Translation('sql', sql)})
+        reviewed = []
+
+        def review(question, schema, candidate):
+            reviewed.append(candidate)
+            return IntentReview('match', 'Both outputs use the same filter.')
+
+        self.service.intent_reviewer = review
+        result = self.service.run('people', question=question)
+        self.assertEqual(result['rows'], [{'island': 'Biscoe', 'COUNT(*)': 1}])
+        self.assertTrue(result['truncated'])
+        self.assertEqual(result['overall_count'], 3)
+        self.assertIn("Overall count SQL: SELECT COUNT(*)", reviewed[0])
+        self.assertIn("WHERE \"label\" = 'O''Brien'", result['overall_sql'])
+
+    def test_manual_grouped_count_does_not_add_total(self):
+        result = self.query('SELECT name, COUNT(*) FROM people GROUP BY name')
+        self.assertEqual(result['status'], 'success')
+        self.assertIsNone(result['overall_count'])
+        self.assertIsNone(result['overall_sql'])

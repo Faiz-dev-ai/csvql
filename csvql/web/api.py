@@ -56,6 +56,9 @@ class QueryResponse(BaseModel):
     timings: dict[str, float]
     error: ErrorInfo | None
     message: str | None = None
+    overall_count: int | None = None
+    overall_sql: str | None = None
+    suggestion: str | None = None
 
 
 def error(status, code, message):
