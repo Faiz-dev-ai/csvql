@@ -129,7 +129,7 @@ class BooleanLimitTests(unittest.TestCase):
         self.assertEqual(result.stdout, "{'name': 'Karthik'}\n{'name': 'Anjali'}\n")
 
     def test_help_version_and_usage(self):
-        for args, code, expected in ((["--help"], 0, "usage:"), (["--version"], 0, "csvql 0.1.0"), ([], 2, "required")):
+        for args, code, expected in ((["--help"], 0, "usage:"), (["--version"], 0, "csvql 2.0.0"), ([], 2, "required")):
             result = subprocess.run([sys.executable, "-B", "-m", "csvql", *args], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(result.returncode, code)
             self.assertIn(expected, result.stdout + result.stderr)

@@ -98,5 +98,5 @@ def parse_translation(text: str) -> Translation:
         if not all(isinstance(value, str) for value in data.values()):
             raise ValueError("fields must be strings")
         return Translation(**data)
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, RecursionError) as exc:
         raise CsvqlError("Model must return a single structured translation object") from exc

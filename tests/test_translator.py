@@ -16,7 +16,7 @@ class TranslatorTests(unittest.TestCase):
     def test_strict_response(self):
         valid = '{"status":"sql","sql":"SELECT * FROM t","message":""}'
         self.assertEqual(parse_translation(valid).sql, "SELECT * FROM t")
-        for text in ('', '```json\n' + valid + '\n```', valid + valid, '[]',
+        for text in ('', '```json\n' + valid + '\n```', valid + valid, '[]', '[' * 1500 + ']' * 1500,
                      valid.replace('"message":""', '"message":1'),
                      valid.replace('"status":"sql"', '"status":"sql","status":"sql"'),
                      valid.replace('SELECT * FROM t', ''), valid.replace('"sql"', '"bad"', 1)):

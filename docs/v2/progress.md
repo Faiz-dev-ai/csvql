@@ -131,3 +131,21 @@ Chrome verified real natural-language results, manual SQL, uploads, empty
 results, validation errors, clipboard copy, literal rendering of CSV markup,
 and a 390-pixel mobile layout with no page overflow. Desktop and mobile
 screenshots are in docs/v2/screenshots. Phase 9 follows.
+
+## Phase 9
+
+Added the setup, architecture, API, benchmark and limitation sections to the
+README plus the technical walkthrough, interview prompts, résumé bullets and
+proposed PR description. Built the 2.0.0 wheel and installed it in two fresh
+environments outside the checkout. The core-only CLI counted eight rows with
+FastAPI absent. The web install passed pip check and served the packaged
+workspace, assets, demo fixture and isolated worker. All 113 tests pass with
+extras. The original 82 engine tests pass within that suite.
+
+The additional 12-case inventory evaluation scored 6/12 and expanded measured
+coverage to 44 prompts. Five incorrect final candidates were syntactically
+invalid, primarily because the model failed to quote exact headers. One
+syntactically valid query omitted its filter. The known model limitation and the
+pending expansion toward 100 cases are documented in the README and release
+review. No merge or publish was performed. The pre-existing untracked empty
+file remains in the checkout.

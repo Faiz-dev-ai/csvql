@@ -46,7 +46,7 @@ def request_json(endpoint: str, route: str, payload: dict | None, timeout: float
         raise CsvqlError(f'Ollama returned HTTP {exc.code}') from exc
     except (URLError, TimeoutError, OSError) as exc:
         raise CsvqlError('Ollama is unavailable or timed out; start ollama serve and check the model') from exc
-    except (ValueError, UnicodeError) as exc:
+    except (ValueError, UnicodeError, RecursionError) as exc:
         raise CsvqlError('Ollama returned invalid JSON') from exc
 
 
@@ -91,7 +91,7 @@ class OllamaTranslator:
             if not data.get('done') or data.get('done_reason') == 'length':
                 raise CsvqlError('Ollama output was incomplete; simplify the question')
             return parse_translation(data['message']['content'])
-        except (ValueError, KeyError, TypeError) as exc:
+        except (ValueError, KeyError, TypeError, RecursionError) as exc:
             raise CsvqlError('Ollama returned an invalid translation response') from exc
 
 

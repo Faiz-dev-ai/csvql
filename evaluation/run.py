@@ -11,7 +11,8 @@ from csvql.nl.ollama import OllamaTranslator
 from csvql.nl.service import QueryService
 from csvql.parser import parse
 from csvql.errors import CsvqlError
-from evaluation.cases import CASES
+from evaluation.cases import CASES as EMPLOYEES
+from evaluation.inventory_cases import CASES as INVENTORY
 
 
 def compare(case, result):
@@ -31,15 +32,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--model')
+    parser.add_argument('--suite', choices=['employees', 'inventory'], default='employees')
     args = parser.parse_args()
     model = OllamaTranslator(model=args.model)
     if not model.available()['available']:
         parser.error(f'Local Ollama model {model.model} is unavailable')
-    fixture = Path(__file__).resolve().parents[1] / 'csvql/web/employees.csv'
-    service = QueryService({'employees': fixture}, model)
+    relative = 'csvql/web/employees.csv' if args.suite == 'employees' else 'evaluation/inventory.csv'
+    fixture = Path(__file__).resolve().parents[1] / relative
+    cases = EMPLOYEES if args.suite == 'employees' else INVENTORY
+    service = QueryService({args.suite: fixture}, model)
     records = []
-    for case in CASES:
-        result = service.run('employees', question=case['question'])
+    for case in cases:
+        result = service.run(args.suite, question=case['question'])
         syntax = False
         if result['sql']:
             try:
@@ -56,7 +60,7 @@ def main():
     retries = [r for r in records if r['result']['retry_count']]
     summary = {
         'model': model.model, 'platform': platform.platform(), 'python': platform.python_version(),
-        'fixture': 'csvql/web/employees.csv', 'cases': len(records),
+        'fixture': relative, 'cases': len(records),
         'correct': sum(r['correct'] for r in records),
         'data_correct': sum(r['correct'] for r in data_cases), 'data_cases': len(data_cases),
         'unsupported_correct': sum(r['correct'] for r in rejection_cases),

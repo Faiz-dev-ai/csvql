@@ -1,4 +1,4 @@
-# CSVQL
+# CSVQL 2.0
 
 **Run SQL-like queries directly on a CSV file—no database or import step.**
 
@@ -23,7 +23,103 @@ python3 cli.py "SELECT department, COUNT(*), AVG(salary) FROM employees GROUP BY
 about 222 MB at 500,000 rows. Grouping and sorting retain additional state;
 these measurements do not apply to them. See [Benchmarks](#benchmarks).
 
-## Contents
+## Local query workspace
+
+CSVQL translates a plain-English question into SQL using a local Ollama model.
+The browser shows the generated SQL, validation outcome, actual CSV rows and
+timings. You can also write SQL directly. The original CLI works on its own
+with Python 3.10 or newer.
+
+```mermaid
+flowchart LR
+    UI[Browser or REST client] --> API[Local API and dataset registry]
+    API -->|question and sampled schema| O[Ollama]
+    O -->|candidate SQL| V[CSVQL lexer, parser and semantic validation]
+    API -->|manual SQL| V
+    V --> W[Bounded worker running the CSVQL executor]
+    W -->|rows and timings| UI
+```
+
+In a fresh virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[nl]'
+OLLAMA_NO_CLOUD=1 ollama serve
+```
+
+In another terminal, activate the same environment. Check `ollama list` first
+and install a model only if needed. The tested model is `qwen3:4b`
+(`ollama pull qwen3:4b` if it is missing).
+
+```bash
+export CSVQL_MODEL=qwen3:4b
+python -m uvicorn csvql.web.api:app --host 127.0.0.1 --port 8000
+```
+
+Open [the workspace](http://127.0.0.1:8000) or [the API docs](http://127.0.0.1:8000/docs).
+The bundled `employees` dataset is ready to query. Try “How many employees
+are there?” or “Show name and salary for the top three paid employees, highest
+first.” Manual SQL and uploads work with Ollama unavailable.
+
+```bash
+curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8000/datasets
+curl http://127.0.0.1:8000/ask -H 'Content-Type: application/json' \
+  -d '{"dataset_id":"employees","question":"How many employees are there?"}'
+curl http://127.0.0.1:8000/query -H 'Content-Type: application/json' \
+  -d '{"dataset_id":"employees","sql":"SELECT name FROM employees LIMIT 3"}'
+curl http://127.0.0.1:8000/datasets/upload -H 'Content-Type: text/csv' \
+  -H 'X-Filename: employees.csv' --data-binary @employees.csv
+```
+
+Use the returned `dataset_id` in both the request and the SQL `FROM` clause
+when querying an upload. The server accepts a UTF-8 CSV body with a filename
+header, validates the entire upload, and stores it under a generated ID.
+Set `CSVQL_DATA_DIR` to change the default `.csvql-data/` directory,
+`CSVQL_MAX_INPUT_BYTES` to change the default 10 MiB cap, and
+`CSVQL_OLLAMA_URL` to change the loopback Ollama URL.
+
+[Desktop screenshot](docs/v2/screenshots/workspace-desktop.png) ·
+[Mobile screenshot](docs/v2/screenshots/workspace-mobile.png)
+
+### Verification and limitations
+
+The same lexer and parser validate manual and model SQL. The API binds to loopback
+and requires a matching dataset ID. Only valid read queries reach the isolated
+worker. The worker caps results at 500 rows and 1 MiB by default, limits sort
+rows and groups, and is terminated after five seconds. Translation runs on the
+local Ollama interface with bounded time and response size. Questions and
+sample values are untrusted, and valid SQL can still misinterpret either.
+Read the SQL before relying on a model result. This workspace is for local use.
+
+On an Apple M5 with macOS arm64, Python 3.11.15, and Ollama 0.40.3, the
+`qwen3:4b` development evaluation matched **25/27 data answers** and **28/32
+cases overall**. All four unsupported or unsafe requests in the suite avoided
+execution. Median end-to-end latency was **1.06 s**. This small, single-fixture
+evaluation was reused for prompt development. A separate inventory fixture
+with quoted headers and mixed values scored **6/12**. Five final SQL candidates
+failed syntax validation, mostly on identifier quoting, and one valid query
+omitted a filter. The raw streaming engine processed
+500,000 rows in **0.4801 s before** and **0.4804 s after** the changes, with
+about 22.3 MB peak process RSS in both runs.
+
+```bash
+python -m pip install -e '.[nl,test]'
+python -m unittest discover -s tests -v
+python -m evaluation.run --output /tmp/csvql-evaluation.json
+python -m evaluation.run --suite inventory --output /tmp/csvql-inventory-evaluation.json
+```
+
+See the [technical walkthrough](docs/v2/technical-guide.md),
+[release review](docs/v2/release-review.md), and
+[employee results](evaluation/qwen3-4b.json) and
+[inventory results](evaluation/qwen3-4b-inventory.json). Future evaluation work
+includes broader coverage toward 100 cases, more datasets, and more ambiguous
+queries.
+
+## CLI contents
 
 - [Quick start](#quick-start)
 - [Install locally](#install-locally)
@@ -69,8 +165,7 @@ csvql --version
 ```
 
 Installation uses setuptools as a build dependency, so pip may need network
-access to fetch it. CSVQL has no runtime package dependencies. The local
-package version is 0.1.0; this does not imply a published PyPI release.
+access to fetch it. CSVQL has no runtime package dependencies. This repository installs CSVQL 2.0 locally.
 
 All three entry points accept the same arguments:
 
@@ -264,7 +359,7 @@ stopping early. Calling `list(rows)` deliberately collects all results in memory
 python3 -B -m unittest discover -s tests -v
 ```
 
-The suite contains **82 test methods**, including parameterized subcases. It
+The original engine suite contains **82 test methods**, including parameterized subcases. It
 covers syntax, exact comparisons, error paths, lazy reads, file cleanup,
 short-circuiting, validation of every condition branch, and early limits.
 Boolean precedence and three-valued results are cross-checked against SQLite,
