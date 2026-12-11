@@ -1,0 +1,505 @@
+{
+  "model": "qwen3:4b",
+  "records": [
+    {
+      "case": {
+        "question": "For 2008 or 2009 only, count Adelie or Chinstrap penguins weighing at least 4,000 g. Exclude rows where body_mass_g is the literal text NA. Group by island and return only the two islands with the highest counts, highest first.",
+        "columns": [
+          "island",
+          "COUNT(*)"
+        ],
+        "status": "success",
+        "ordered": true,
+        "expected": [
+          {
+            "island": "Dream",
+            "COUNT(*)": 20
+          },
+          {
+            "island": "Biscoe",
+            "COUNT(*)": 11
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "csv_palmer_penguins_a4e181246fd54833b7fcb8d7d9b5650d",
+        "question": "For 2008 or 2009 only, count Adelie or Chinstrap penguins weighing at least 4,000 g. Exclude rows where body_mass_g is the literal text NA. Group by island and return only the two islands with the highest counts, highest first.",
+        "sql": "SELECT island, COUNT(*) FROM csv_palmer_penguins_a4e181246fd54833b7fcb8d7d9b5650d WHERE (year = 2008 OR year = 2009) AND (species = 'Adelie' OR species = 'Chinstrap') AND body_mass_g >= 4000 AND body_mass_g != 'NA' GROUP BY island ORDER BY COUNT(*) DESC LIMIT 2",
+        "validation_status": "passed",
+        "columns": [
+          "island",
+          "COUNT(*)"
+        ],
+        "rows": [
+          {
+            "island": "Dream",
+            "COUNT(*)": 20
+          },
+          {
+            "island": "Biscoe",
+            "COUNT(*)": 11
+          }
+        ],
+        "row_count": 2,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 3950.947667006403,
+          "validation_ms": 0.22037490271031857,
+          "execution_ms": 0.7779169827699661,
+          "serialization_ms": 0.009790994226932526,
+          "total_ms": 3984.323750017211
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    },
+    {
+      "case": {
+        "question": "List only Item Name for rows where GROUP is Office.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "Item Name": "Red Pen"
+          },
+          {
+            "Item Name": "Blue Pen"
+          },
+          {
+            "Item Name": "Binder"
+          },
+          {
+            "Item Name": "Spare Clip"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "workshop",
+        "question": "List only Item Name for rows where GROUP is Office.",
+        "sql": "SELECT \"Item Name\" FROM workshop WHERE \"GROUP\" = 'Office'",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [
+          {
+            "Item Name": "Red Pen"
+          },
+          {
+            "Item Name": "Blue Pen"
+          },
+          {
+            "Item Name": "Binder"
+          },
+          {
+            "Item Name": "Spare Clip"
+          }
+        ],
+        "row_count": 4,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 2033.7750408798456,
+          "validation_ms": 0.11099991388618946,
+          "execution_ms": 0.05449983291327953,
+          "serialization_ms": 0.014458317309617996,
+          "total_ms": 2070.665208855644
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    },
+    {
+      "case": {
+        "question": "Count rows by GROUP, sorted alphabetically by GROUP.",
+        "columns": [
+          "GROUP",
+          "COUNT(*)"
+        ],
+        "status": "success",
+        "ordered": true,
+        "expected": [
+          {
+            "GROUP": "Kitchen",
+            "COUNT(*)": 3
+          },
+          {
+            "GROUP": "Office",
+            "COUNT(*)": 4
+          },
+          {
+            "GROUP": "Travel",
+            "COUNT(*)": 1
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "workshop",
+        "question": "Count rows by GROUP, sorted alphabetically by GROUP.",
+        "sql": "SELECT \"GROUP\", COUNT(*) FROM workshop GROUP BY \"GROUP\" ORDER BY \"GROUP\" ASC",
+        "validation_status": "passed",
+        "columns": [
+          "GROUP",
+          "COUNT(*)"
+        ],
+        "rows": [
+          {
+            "GROUP": "Kitchen",
+            "COUNT(*)": 3
+          },
+          {
+            "GROUP": "Office",
+            "COUNT(*)": 4
+          },
+          {
+            "GROUP": "Travel",
+            "COUNT(*)": 1
+          }
+        ],
+        "row_count": 3,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 4881.771916989237,
+          "validation_ms": 0.18925010226666927,
+          "execution_ms": 0.07962598465383053,
+          "serialization_ms": 0.012624077498912811,
+          "total_ms": 4912.586832884699
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    },
+    {
+      "case": {
+        "question": "Find the average Unit Price for Office, excluding NA.",
+        "columns": [
+          "AVG(Unit Price)"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "AVG(Unit Price)": "4.50"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "workshop",
+        "question": "Find the average Unit Price for Office, excluding NA.",
+        "sql": "SELECT AVG(\"Unit Price\") FROM workshop WHERE \"GROUP\" = 'Office' AND \"Unit Price\" != 'NA'",
+        "validation_status": "passed",
+        "columns": [
+          "AVG(Unit Price)"
+        ],
+        "rows": [
+          {
+            "AVG(Unit Price)": "4.50"
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 2322.785333963111,
+          "validation_ms": 0.13695820234715939,
+          "execution_ms": 0.08783373050391674,
+          "serialization_ms": 0.009041046723723412,
+          "total_ms": 2358.850041870028
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    },
+    {
+      "case": {
+        "question": "Show Item Name and Unit Price for the top 3 highest prices, excluding NA and empty text. Sort price descending then Item Name ascending.",
+        "columns": [
+          "Item Name",
+          "Unit Price"
+        ],
+        "status": "success",
+        "ordered": true,
+        "expected": [
+          {
+            "Item Name": "Travel Cup",
+            "Unit Price": "9.00"
+          },
+          {
+            "Item Name": "Large Mug",
+            "Unit Price": "8.00"
+          },
+          {
+            "Item Name": "Blue Pen",
+            "Unit Price": "4.50"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "workshop",
+        "question": "Show Item Name and Unit Price for the top 3 highest prices, excluding NA and empty text. Sort price descending then Item Name ascending.",
+        "sql": "SELECT \"Item Name\", \"Unit Price\" FROM workshop WHERE \"Unit Price\" != 'NA' AND \"Unit Price\" != '' ORDER BY \"Unit Price\" DESC, \"Item Name\" ASC LIMIT 3",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name",
+          "Unit Price"
+        ],
+        "rows": [
+          {
+            "Item Name": "Travel Cup",
+            "Unit Price": "9.00"
+          },
+          {
+            "Item Name": "Large Mug",
+            "Unit Price": "8.00"
+          },
+          {
+            "Item Name": "Blue Pen",
+            "Unit Price": "4.50"
+          }
+        ],
+        "row_count": 3,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 2902.798166964203,
+          "validation_ms": 0.16541616059839725,
+          "execution_ms": 0.08949986658990383,
+          "serialization_ms": 0.014374963939189911,
+          "total_ms": 2939.7102501243353
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    },
+    {
+      "case": {
+        "question": "List only Item Name for Office or Kitchen rows from 2024 or 2025 priced at least 4.50.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "Item Name": "Red Pen"
+          },
+          {
+            "Item Name": "Blue Pen"
+          },
+          {
+            "Item Name": "Large Mug"
+          },
+          {
+            "Item Name": "Tea Cup"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "workshop",
+        "question": "List only Item Name for Office or Kitchen rows from 2024 or 2025 priced at least 4.50.",
+        "sql": "SELECT \"Item Name\" FROM workshop WHERE (\"GROUP\" = 'Office' OR \"GROUP\" = 'Kitchen') AND (year >= 2024) AND (\"Unit Price\" >= 4.50)",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [
+          {
+            "Item Name": "Red Pen"
+          },
+          {
+            "Item Name": "Blue Pen"
+          },
+          {
+            "Item Name": "Large Mug"
+          },
+          {
+            "Item Name": "Tea Cup"
+          }
+        ],
+        "row_count": 4,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 2803.4334171097726,
+          "validation_ms": 0.16929209232330322,
+          "execution_ms": 0.07170927710831165,
+          "serialization_ms": 0.01449882984161377,
+          "total_ms": 2839.996458031237
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    },
+    {
+      "case": {
+        "question": "Return only Item Name where stock equals zero.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "Item Name": "Small Mug"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "workshop",
+        "question": "Return only Item Name where stock equals zero.",
+        "sql": "SELECT \"Item Name\" FROM workshop WHERE stock = 0",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [
+          {
+            "Item Name": "Small Mug"
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1959.4765829388052,
+          "validation_ms": 0.13387505896389484,
+          "execution_ms": 0.05212496034801006,
+          "serialization_ms": 0.007458031177520752,
+          "total_ms": 2000.8782499935478
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    },
+    {
+      "case": {
+        "question": "How many stock cells are present? Count stock, not all rows.",
+        "columns": [
+          "COUNT(stock)"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "COUNT(stock)": 7
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "workshop",
+        "question": "How many stock cells are present? Count stock, not all rows.",
+        "sql": "SELECT COUNT(stock) FROM workshop WHERE \"Item Name\" != 'NA'",
+        "validation_status": "passed",
+        "columns": [
+          "COUNT(stock)"
+        ],
+        "rows": [
+          {
+            "COUNT(stock)": 7
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 2228.5206660162657,
+          "validation_ms": 0.12941681779921055,
+          "execution_ms": 0.07170788012444973,
+          "serialization_ms": 0.007709022611379623,
+          "total_ms": 2264.8396249860525
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    },
+    {
+      "case": {
+        "question": "Return only Item Name for exact empty text in Unit Price.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "Item Name": "Spare Clip"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "workshop",
+        "question": "Return only Item Name for exact empty text in Unit Price.",
+        "sql": "SELECT \"Item Name\" FROM workshop WHERE \"Unit Price\" = ''",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [
+          {
+            "Item Name": "Spare Clip"
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 2103.34441694431,
+          "validation_ms": 0.1180840190500021,
+          "execution_ms": 0.047457870095968246,
+          "serialization_ms": 0.006792135536670685,
+          "total_ms": 2139.42979183048
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    },
+    {
+      "case": {
+        "question": "Show only Item Name for GROUP Garden.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": []
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "workshop",
+        "question": "Show only Item Name for GROUP Garden.",
+        "sql": "SELECT \"Item Name\" FROM workshop WHERE \"GROUP\" = 'Garden'",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1913.2356669288129,
+          "validation_ms": 0.10220916010439396,
+          "execution_ms": 0.04654098302125931,
+          "serialization_ms": 0.0,
+          "total_ms": 1947.1018749754876
+        },
+        "error": null
+      },
+      "outcome": "correct"
+    }
+  ]
+}

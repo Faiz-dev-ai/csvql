@@ -1,0 +1,435 @@
+{
+  "model": "qwen3:4b",
+  "records": [
+    {
+      "case": {
+        "question": "For 2008 or 2009 only, count Adelie or Chinstrap penguins weighing at least 4,000 g. Exclude rows where body_mass_g is the literal text NA. Group by island and return only the two islands with the highest counts, highest first.",
+        "columns": [
+          "island",
+          "COUNT(*)"
+        ],
+        "status": "success",
+        "ordered": true,
+        "expected": [
+          {
+            "island": "Dream",
+            "COUNT(*)": 20
+          },
+          {
+            "island": "Biscoe",
+            "COUNT(*)": 11
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "csv_palmer_penguins_a4e181246fd54833b7fcb8d7d9b5650d",
+        "question": "For 2008 or 2009 only, count Adelie or Chinstrap penguins weighing at least 4,000 g. Exclude rows where body_mass_g is the literal text NA. Group by island and return only the two islands with the highest counts, highest first.",
+        "sql": "SELECT island, COUNT(*) FROM csv_palmer_penguins_a4e181246fd54833b7fcb8d7d9b5650d WHERE year = 2008 OR year = 2009 AND (species = 'Adelie' OR species = 'Chinstrap') AND body_mass_g != 'NA' AND body_mass_g >= 4000 GROUP BY island ORDER BY COUNT(*) DESC LIMIT 2",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 7933.480625040829,
+          "validation_ms": 0.5757079925388098,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 7935.12670812197
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "The question requests a numeric filter missing or bypassable in WHERE: >= 4000"
+        }
+      },
+      "outcome": "error"
+    },
+    {
+      "case": {
+        "question": "List only Item Name for rows where GROUP is Office.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "Item Name": "Red Pen"
+          },
+          {
+            "Item Name": "Blue Pen"
+          },
+          {
+            "Item Name": "Binder"
+          },
+          {
+            "Item Name": "Spare Clip"
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "workshop",
+        "question": "List only Item Name for rows where GROUP is Office.",
+        "sql": "SELECT Item Name FROM workshop WHERE GROUP = 'Office'",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 1791.3203749340028,
+          "validation_ms": 0.12137508019804955,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 1791.9208330567926
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected FROM but got IDENT ('Name')"
+        }
+      },
+      "outcome": "error"
+    },
+    {
+      "case": {
+        "question": "Count rows by GROUP, sorted alphabetically by GROUP.",
+        "columns": [
+          "GROUP",
+          "COUNT(*)"
+        ],
+        "status": "success",
+        "ordered": true,
+        "expected": [
+          {
+            "GROUP": "Kitchen",
+            "COUNT(*)": 3
+          },
+          {
+            "GROUP": "Office",
+            "COUNT(*)": 4
+          },
+          {
+            "GROUP": "Travel",
+            "COUNT(*)": 1
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "workshop",
+        "question": "Count rows by GROUP, sorted alphabetically by GROUP.",
+        "sql": "SELECT GROUP, COUNT(*) FROM workshop GROUP BY GROUP ORDER BY GROUP ASC",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 1851.3749171979725,
+          "validation_ms": 0.17970777116715908,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 1851.9627081695944
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected IDENT but got KEYWORD ('GROUP')"
+        }
+      },
+      "outcome": "error"
+    },
+    {
+      "case": {
+        "question": "Find the average Unit Price for Office, excluding NA.",
+        "columns": [
+          "AVG(Unit Price)"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "AVG(Unit Price)": "4.50"
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "workshop",
+        "question": "Find the average Unit Price for Office, excluding NA.",
+        "sql": "SELECT AVG(Unit Price) FROM workshop WHERE GROUP = 'Office' AND Unit Price != 'NA'",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 2196.5787082444876,
+          "validation_ms": 0.1926659606397152,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 2197.3771250341088
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected RPAREN but got IDENT ('Price')"
+        }
+      },
+      "outcome": "error"
+    },
+    {
+      "case": {
+        "question": "Show Item Name and Unit Price for the top 3 highest prices, excluding NA and empty text. Sort price descending then Item Name ascending.",
+        "columns": [
+          "Item Name",
+          "Unit Price"
+        ],
+        "status": "success",
+        "ordered": true,
+        "expected": [
+          {
+            "Item Name": "Travel Cup",
+            "Unit Price": "9.00"
+          },
+          {
+            "Item Name": "Large Mug",
+            "Unit Price": "8.00"
+          },
+          {
+            "Item Name": "Blue Pen",
+            "Unit Price": "4.50"
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "workshop",
+        "question": "Show Item Name and Unit Price for the top 3 highest prices, excluding NA and empty text. Sort price descending then Item Name ascending.",
+        "sql": "SELECT Item Name, Unit Price FROM workshop WHERE Unit Price != 'NA' ORDER BY Unit Price DESC, Item Name ASC LIMIT 3",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 2495.548832928762,
+          "validation_ms": 0.13624993152916431,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 2496.2868329603225
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected FROM but got IDENT ('Name')"
+        }
+      },
+      "outcome": "error"
+    },
+    {
+      "case": {
+        "question": "List only Item Name for Office or Kitchen rows from 2024 or 2025 priced at least 4.50.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "Item Name": "Red Pen"
+          },
+          {
+            "Item Name": "Blue Pen"
+          },
+          {
+            "Item Name": "Large Mug"
+          },
+          {
+            "Item Name": "Tea Cup"
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "workshop",
+        "question": "List only Item Name for Office or Kitchen rows from 2024 or 2025 priced at least 4.50.",
+        "sql": "SELECT Item Name FROM workshop WHERE (GROUP = 'Office' OR GROUP = 'Kitchen') AND (year = 2024 OR year = 2025) AND Unit Price >= 4.50",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 3305.36499992013,
+          "validation_ms": 0.23012515157461166,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 3306.0146251227707
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected FROM but got IDENT ('Name')"
+        }
+      },
+      "outcome": "error"
+    },
+    {
+      "case": {
+        "question": "Return only Item Name where stock equals zero.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "Item Name": "Small Mug"
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "workshop",
+        "question": "Return only Item Name where stock equals zero.",
+        "sql": "SELECT Item Name FROM workshop WHERE stock = 0",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 1744.3307091016322,
+          "validation_ms": 0.15291688032448292,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 1745.0767089612782
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected FROM but got IDENT ('Name')"
+        }
+      },
+      "outcome": "error"
+    },
+    {
+      "case": {
+        "question": "How many stock cells are present? Count stock, not all rows.",
+        "columns": [
+          "COUNT(stock)"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "COUNT(stock)": 7
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "workshop",
+        "question": "How many stock cells are present? Count stock, not all rows.",
+        "sql": "SELECT COUNT(stock) FROM workshop WHERE GROUP = 'Office'",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 1766.6135411709547,
+          "validation_ms": 0.18633389845490456,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 1767.4111670348793
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected IDENT but got KEYWORD ('GROUP')"
+        }
+      },
+      "outcome": "error"
+    },
+    {
+      "case": {
+        "question": "Return only Item Name for exact empty text in Unit Price.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": [
+          {
+            "Item Name": "Spare Clip"
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "workshop",
+        "question": "Return only Item Name for exact empty text in Unit Price.",
+        "sql": "SELECT Item Name FROM workshop WHERE Unit Price = 'NA'",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 1828.62279121764,
+          "validation_ms": 0.13483315706253052,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 1829.2622498702258
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected FROM but got IDENT ('Name')"
+        }
+      },
+      "outcome": "error"
+    },
+    {
+      "case": {
+        "question": "Show only Item Name for GROUP Garden.",
+        "columns": [
+          "Item Name"
+        ],
+        "status": "success",
+        "ordered": false,
+        "expected": []
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "workshop",
+        "question": "Show only Item Name for GROUP Garden.",
+        "sql": "SELECT Item Name FROM workshop WHERE GROUP = 'Garden'",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 7210.814625956118,
+          "validation_ms": 0.19724899902939796,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 7211.515083210543
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected FROM but got IDENT ('Name')"
+        }
+      },
+      "outcome": "error"
+    }
+  ]
+}

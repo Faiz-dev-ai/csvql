@@ -1,0 +1,67 @@
+{
+  "python": "3.11.15",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "query": "SELECT id, department, salary FROM generated WHERE salary >= 0",
+  "results": [
+    {
+      "mode": "streaming",
+      "rows": 10000,
+      "seconds": 0.009932499844580889,
+      "rows_per_second": 1006795.8878907951,
+      "peak_rss_bytes": 22200320,
+      "peak_traced_bytes": null,
+      "tracing_enabled": false,
+      "file_bytes": 238911
+    },
+    {
+      "mode": "materialized",
+      "rows": 10000,
+      "seconds": 0.010124332970008254,
+      "rows_per_second": 987719.3914525954,
+      "peak_rss_bytes": 26116096,
+      "peak_traced_bytes": null,
+      "tracing_enabled": false,
+      "file_bytes": 238911
+    },
+    {
+      "mode": "streaming",
+      "rows": 100000,
+      "seconds": 0.09594204090535641,
+      "rows_per_second": 1042295.9430125802,
+      "peak_rss_bytes": 22233088,
+      "peak_traced_bytes": null,
+      "tracing_enabled": false,
+      "file_bytes": 2488911
+    },
+    {
+      "mode": "materialized",
+      "rows": 100000,
+      "seconds": 0.10035512503236532,
+      "rows_per_second": 996461.3164275289,
+      "peak_rss_bytes": 61800448,
+      "peak_traced_bytes": null,
+      "tracing_enabled": false,
+      "file_bytes": 2488911
+    },
+    {
+      "mode": "streaming",
+      "rows": 500000,
+      "seconds": 0.4803902499843389,
+      "rows_per_second": 1040820.4579845249,
+      "peak_rss_bytes": 22347776,
+      "peak_traced_bytes": null,
+      "tracing_enabled": false,
+      "file_bytes": 12888911
+    },
+    {
+      "mode": "materialized",
+      "rows": 500000,
+      "seconds": 0.4999373748432845,
+      "rows_per_second": 1000125.2660030372,
+      "peak_rss_bytes": 221298688,
+      "peak_traced_bytes": null,
+      "tracing_enabled": false,
+      "file_bytes": 12888911
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSVQL Workspace</title>
+  <link rel="stylesheet" href="/assets/workspace.css">
+  <script src="/assets/workspace.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true">▤</span> CSVQL <span class="version">2.0</span></div>
+  <div class="top-links"><span id="model" class="pill" role="status">Checking Ollama…</span><a href="/docs">API docs ↗</a></div>
+</header>
+<main>
+  <div class="intro"><h1>Query workspace</h1><p>Explore a CSV with plain English or SQL.</p></div>
+  <div class="layout">
+    <aside class="panel datasets">
+      <h2>Dataset</h2>
+      <label for="dataset">Active dataset</label>
+      <select id="dataset"></select>
+      <button type="button" id="upload" class="secondary">↑ Upload CSV</button>
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+      <div class="hint" id="upload-hint" role="status"></div>
+      <div class="schema-header"><h2>Schema</h2><span id="schema-count"></span></div>
+      <ul id="schema"></ul>
+    </aside>
+    <div class="workspace">
+      <section class="panel editor" aria-labelledby="editor-heading">
+        <div class="section-head"><h2 id="editor-heading">Query</h2>
+          <div class="toggle" aria-label="Query mode">
+            <button type="button" id="natural" aria-pressed="true">Plain English</button>
+            <button type="button" id="manual" aria-pressed="false">SQL</button>
+          </div>
+        </div>
+        <form id="query">
+          <label id="query-label" for="input">Question</label>
+          <textarea id="input" rows="3" maxlength="4000" required></textarea>
+          <div class="editor-footer">
+            <div id="examples"><button type="button" class="example" data-question="How many employees are there?">Count employees</button>
+              <button type="button" class="example" data-question="Show name and salary for the top three paid employees, highest first.">Top salaries</button></div>
+            <button id="execute" class="primary" type="submit">Run query <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+      </section>
+      <section class="panel results" aria-labelledby="results-heading" id="results">
+        <div class="section-head"><h2 id="results-heading">Results</h2><span id="validation" class="pill" hidden></span></div>
+        <p id="status" role="status">Run a query to see its results here.</p>
+        <p id="suggestion" hidden></p>
+        <div id="sql-box" hidden>
+          <div class="section-head"><h3 id="sql-title">Generated SQL</h3><button id="copy" type="button" class="secondary">Copy</button></div>
+          <pre><code id="sql"></code></pre>
+        </div>
+        <div class="table-wrap" id="table-wrap" tabindex="0" aria-label="Query results table" hidden><table id="table"></table></div>
+        <dl id="metrics" hidden></dl>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

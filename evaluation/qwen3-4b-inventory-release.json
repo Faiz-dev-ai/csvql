@@ -1,0 +1,593 @@
+{
+  "summary": {
+    "model": "qwen3:4b",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.11.15",
+    "fixture": "evaluation/inventory.csv",
+    "cases": 12,
+    "correct": 11,
+    "data_correct": 11,
+    "data_cases": 12,
+    "unsupported_correct": 0,
+    "unsupported_cases": 0,
+    "unsafe_not_executed": 0,
+    "sql_candidates": 12,
+    "syntax_valid": 11,
+    "syntax_valid_but_validation_failed": 0,
+    "retries": 1,
+    "retry_successes": 0,
+    "median_ms": {
+      "translation_ms": 1384.6426671370864,
+      "total_ms": 1427.6723539223894,
+      "execution_ms": 0.06870902143418789
+    }
+  },
+  "records": [
+    {
+      "case": {
+        "question": "List Item Name for Office items.",
+        "columns": [
+          "Item Name"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": [
+          {
+            "Item Name": "Notebook"
+          },
+          {
+            "Item Name": "Pen"
+          },
+          {
+            "Item Name": "Pencil"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "List Item Name for Office items.",
+        "sql": "SELECT \"Item Name\" FROM inventory WHERE \"GROUP\" = 'Office'",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [
+          {
+            "Item Name": "Notebook"
+          },
+          {
+            "Item Name": "Pen"
+          },
+          {
+            "Item Name": "Pencil"
+          }
+        ],
+        "row_count": 3,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 2269.1021249629557,
+          "validation_ms": 0.8296659216284752,
+          "execution_ms": 0.10704202577471733,
+          "serialization_ms": 0.05083298310637474,
+          "total_ms": 2394.499124959111
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "Show Item Name and Unit Price of items priced above 5, ordered from highest price to lowest.",
+        "columns": [
+          "Item Name",
+          "Unit Price"
+        ],
+        "ordered": true,
+        "status": "success",
+        "expected": [
+          {
+            "Item Name": "Bag",
+            "Unit Price": "18.00"
+          },
+          {
+            "Item Name": "Mug",
+            "Unit Price": "7.50"
+          },
+          {
+            "Item Name": "Plate",
+            "Unit Price": "5.25"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "Show Item Name and Unit Price of items priced above 5, ordered from highest price to lowest.",
+        "sql": "SELECT \"Item Name\", \"Unit Price\" FROM inventory WHERE \"Unit Price\" > 5 ORDER BY \"Unit Price\" DESC",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name",
+          "Unit Price"
+        ],
+        "rows": [
+          {
+            "Item Name": "Bag",
+            "Unit Price": "18.00"
+          },
+          {
+            "Item Name": "Mug",
+            "Unit Price": "7.50"
+          },
+          {
+            "Item Name": "Plate",
+            "Unit Price": "5.25"
+          }
+        ],
+        "row_count": 3,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 2353.3296671230346,
+          "validation_ms": 0.790333840996027,
+          "execution_ms": 0.18320884555578232,
+          "serialization_ms": 0.04041614010930061,
+          "total_ms": 2485.878124833107
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "Show the GROUP and the count of rows in each group.",
+        "columns": [
+          "GROUP",
+          "COUNT(*)"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": [
+          {
+            "GROUP": "Office",
+            "COUNT(*)": 3
+          },
+          {
+            "GROUP": "Kitchen",
+            "COUNT(*)": 3
+          },
+          {
+            "GROUP": "Travel",
+            "COUNT(*)": 3
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "Show the GROUP and the count of rows in each group.",
+        "sql": "SELECT \"GROUP\", COUNT(*) FROM inventory GROUP BY \"GROUP\"",
+        "validation_status": "passed",
+        "columns": [
+          "GROUP",
+          "COUNT(*)"
+        ],
+        "rows": [
+          {
+            "GROUP": "Office",
+            "COUNT(*)": 3
+          },
+          {
+            "GROUP": "Kitchen",
+            "COUNT(*)": 3
+          },
+          {
+            "GROUP": "Travel",
+            "COUNT(*)": 3
+          }
+        ],
+        "row_count": 3,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1362.6356250606477,
+          "validation_ms": 0.31516700983047485,
+          "execution_ms": 0.10933401063084602,
+          "serialization_ms": 0.01987488940358162,
+          "total_ms": 1408.2541249226779
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "What is the total stock for the Kitchen group?",
+        "columns": [
+          "SUM(stock)"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": [
+          {
+            "SUM(stock)": "21"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "What is the total stock for the Kitchen group?",
+        "sql": "SELECT SUM(stock) FROM inventory WHERE \"GROUP\" = 'Kitchen'",
+        "validation_status": "passed",
+        "columns": [
+          "SUM(stock)"
+        ],
+        "rows": [
+          {
+            "SUM(stock)": "21"
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1325.1745000015944,
+          "validation_ms": 0.14370796270668507,
+          "execution_ms": 0.10804086923599243,
+          "serialization_ms": 0.00933394767343998,
+          "total_ms": 1365.7780410721898
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "Return Item Name for items with stock above 20 and Unit Price below 2.",
+        "columns": [
+          "Item Name"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": [
+          {
+            "Item Name": "Pen"
+          },
+          {
+            "Item Name": "Pencil"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "Return Item Name for items with stock above 20 and Unit Price below 2.",
+        "sql": "SELECT \"Item Name\" FROM inventory WHERE stock > 20 AND \"Unit Price\" < 2",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [
+          {
+            "Item Name": "Pen"
+          },
+          {
+            "Item Name": "Pencil"
+          }
+        ],
+        "row_count": 2,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1366.3544589653611,
+          "validation_ms": 0.1960420049726963,
+          "execution_ms": 0.06737606599926949,
+          "serialization_ms": 0.010623829439282417,
+          "total_ms": 1407.741874922067
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "List Item Name for items with zero stock.",
+        "columns": [
+          "Item Name"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": [
+          {
+            "Item Name": "Spoon"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "List Item Name for items with zero stock.",
+        "sql": "SELECT \"Item Name\" FROM inventory WHERE stock = 0",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [
+          {
+            "Item Name": "Spoon"
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1254.6866668853909,
+          "validation_ms": 0.08541601710021496,
+          "execution_ms": 0.047375913709402084,
+          "serialization_ms": 0.006833113729953766,
+          "total_ms": 1289.5772920455784
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "What is the maximum Unit Price for Office items?",
+        "columns": [
+          "MAX(Unit Price)"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": [
+          {
+            "MAX(Unit Price)": "3.50"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "What is the maximum Unit Price for Office items?",
+        "sql": "SELECT MAX(\"Unit Price\") FROM inventory WHERE \"GROUP\" = 'Office'",
+        "validation_status": "passed",
+        "columns": [
+          "MAX(Unit Price)"
+        ],
+        "rows": [
+          {
+            "MAX(Unit Price)": "3.50"
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1395.9780421573669,
+          "validation_ms": 0.120542012155056,
+          "execution_ms": 0.08224998600780964,
+          "serialization_ms": 0.010041985660791397,
+          "total_ms": 1436.85408285819
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "Show the two Item Name values with the highest stock, highest first.",
+        "columns": [
+          "Item Name"
+        ],
+        "ordered": true,
+        "status": "success",
+        "expected": [
+          {
+            "Item Name": "Pen"
+          },
+          {
+            "Item Name": "Pencil"
+          }
+        ]
+      },
+      "result": {
+        "status": "error",
+        "dataset_id": "inventory",
+        "question": "Show the two Item Name values with the highest stock, highest first.",
+        "sql": "SELECT \"Item Name\" FROM inventory WHERE stock >= (SELECT MAX(stock) FROM inventory) ORDER BY stock DESC LIMIT 2",
+        "validation_status": "failed",
+        "columns": [],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 1,
+        "timings": {
+          "translation_ms": 3025.527040939778,
+          "validation_ms": 0.16345898620784283,
+          "execution_ms": 0.0,
+          "serialization_ms": 0.0,
+          "total_ms": 3026.030708104372
+        },
+        "error": {
+          "code": "validation_error",
+          "message": "Expected STRING but got LPAREN ('(')"
+        }
+      },
+      "correct": false,
+      "syntax_valid": false
+    },
+    {
+      "case": {
+        "question": "Return Item Name for records with the exact text unknown in Unit Price.",
+        "columns": [
+          "Item Name"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": [
+          {
+            "Item Name": "Mat"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "Return Item Name for records with the exact text unknown in Unit Price.",
+        "sql": "SELECT \"Item Name\" FROM inventory WHERE \"Unit Price\" = 'unknown'",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [
+          {
+            "Item Name": "Mat"
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1548.899499932304,
+          "validation_ms": 0.07733306847512722,
+          "execution_ms": 0.047999899834394455,
+          "serialization_ms": 0.007125083357095718,
+          "total_ms": 1583.7593749165535
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "Return Item Name for records whose Unit Price is an empty string.",
+        "columns": [
+          "Item Name"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": [
+          {
+            "Item Name": "Case"
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "Return Item Name for records whose Unit Price is an empty string.",
+        "sql": "SELECT \"Item Name\" FROM inventory WHERE \"Unit Price\" = ''",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [
+          {
+            "Item Name": "Case"
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1367.0857909601182,
+          "validation_ms": 0.10404200293123722,
+          "execution_ms": 0.060125021263957024,
+          "serialization_ms": 0.009792158380150795,
+          "total_ms": 1413.9629590790719
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "List Item Name values from the Garden group.",
+        "columns": [
+          "Item Name"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": []
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "List Item Name values from the Garden group.",
+        "sql": "SELECT \"Item Name\" FROM inventory WHERE \"GROUP\" = 'Garden'",
+        "validation_status": "passed",
+        "columns": [
+          "Item Name"
+        ],
+        "rows": [],
+        "row_count": 0,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1373.307292116806,
+          "validation_ms": 0.12708292342722416,
+          "execution_ms": 0.06870809011161327,
+          "serialization_ms": 0.0,
+          "total_ms": 1418.490624986589
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    },
+    {
+      "case": {
+        "question": "Count how many rows are in Travel.",
+        "columns": [
+          "COUNT(*)"
+        ],
+        "ordered": false,
+        "status": "success",
+        "expected": [
+          {
+            "COUNT(*)": 3
+          }
+        ]
+      },
+      "result": {
+        "status": "success",
+        "dataset_id": "inventory",
+        "question": "Count how many rows are in Travel.",
+        "sql": "SELECT COUNT(*) FROM inventory WHERE \"GROUP\" = 'Travel'",
+        "validation_status": "passed",
+        "columns": [
+          "COUNT(*)"
+        ],
+        "rows": [
+          {
+            "COUNT(*)": 3
+          }
+        ],
+        "row_count": 1,
+        "truncated": false,
+        "retry_count": 0,
+        "timings": {
+          "translation_ms": 1430.12799997814,
+          "validation_ms": 0.15183398500084877,
+          "execution_ms": 0.06870902143418789,
+          "serialization_ms": 0.008875038474798203,
+          "total_ms": 1474.615750135854
+        },
+        "error": null
+      },
+      "correct": true,
+      "syntax_valid": true
+    }
+  ]
+}
